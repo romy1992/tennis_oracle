@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import pickle
+import json
 import re
 import sys
 from dataclasses import dataclass, field
@@ -151,7 +152,26 @@ def serving_unavailable_feature_columns(model_version: str) -> list[str]:
         built = set(DATASET_COLUMNS)
     if model_version in {"v3", "v4"}:
         built.update(ODDS_FEATURE_COLUMNS)
-    return [column for column in allowed_feature_columns(model_version) if column not in built]
+    trained = _trained_feature_columns(model_version)
+    return [
+        column
+        for column in allowed_feature_columns(model_version)
+        if column not in built and (trained is None or column in trained)
+    ]
+
+
+@lru_cache(maxsize=8)
+def _trained_feature_columns(model_version: str) -> frozenset[str] | None:
+    """Feature del modello pubblicato (`features_used` nel file metriche), senza caricare il pkl.
+
+    None se il file manca o non le elenca: allora si assume l'elenco completo.
+    """
+    try:
+        data = json.loads((Path(REPORTS_DIR) / MODEL_VERSIONS[model_version].metrics_filename).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - lettura facoltativa, mai bloccare il serving
+        return None
+    used = data.get("features_used")
+    return frozenset(used) if isinstance(used, list) and used else None
 
 
 CALIBRATION_METHODS = ("platt", "isotonic")

@@ -36,19 +36,6 @@
     "h2h_player_2_wins",
     "h2h_surface_player_1_wins",
     "h2h_surface_player_2_wins",
-    "player_1_age",
-    "player_2_age",
-    "age_diff",
-    "player_1_height",
-    "player_2_height",
-    "height_diff",
-    "player_1_hand",
-    "player_2_hand",
-    "atp_surface",
-    "atp_tourney_level",
-    "atp_round",
-    "atp_best_of",
-    "atp_match_found",
     "avg_player_1_odds",
     "avg_player_2_odds",
     "avg_market_prob_player_1",
@@ -100,20 +87,20 @@
   "rank_features_note": "Same features as v3 (Elo/rank/form/H2H + pre-match odds aggregates). Model: soft-voting ensemble of tuned logistic_regression + xgboost + hist_gradient_boosting (grid search Fasi 1-2, voting Fase 3, validato con walk-forward multi-finestra in Fase 5/5.2). Trains and predicts only when odds are available, same as v3.",
   "models": {
     "voting_ensemble": {
-      "accuracy": 0.711607,
-      "precision": 0.715141,
-      "recall": 0.730911,
-      "f1": 0.72294,
-      "roc_auc": 0.789457,
-      "log_loss": 0.549952,
+      "accuracy": 0.711557,
+      "precision": 0.714828,
+      "recall": 0.731494,
+      "f1": 0.723065,
+      "roc_auc": 0.789375,
+      "log_loss": 0.549991,
       "confusion_matrix": [
         [
-          6706,
-          2997
+          6699,
+          3004
         ],
         [
-          2770,
-          7524
+          2764,
+          7530
         ]
       ],
       "class_distribution_train": {
@@ -126,21 +113,33 @@
       },
       "value_bet_overall": {
         "edge_threshold": 0.03,
-        "bets_count": 2515,
-        "hit_rate": 0.853678,
-        "total_profit": -62.528216,
-        "roi": -0.024862,
-        "yield": -0.024862,
+        "bets_count": 2629,
+        "hit_rate": 0.84709,
+        "total_profit": -68.803513,
+        "roi": -0.026171,
+        "yield": -0.026171,
         "odds_coverage_rows": 19997,
         "odds_coverage_pct": 100.0
       },
       "value_bet_with_odds": {
         "edge_threshold": 0.03,
-        "bets_count": 2515,
-        "hit_rate": 0.853678,
-        "total_profit": -62.528216,
-        "roi": -0.024862,
-        "yield": -0.024862,
+        "bets_count": 2629,
+        "hit_rate": 0.84709,
+        "total_profit": -68.803513,
+        "roi": -0.026171,
+        "yield": -0.026171,
+        "odds_coverage_rows": 19997,
+        "odds_coverage_pct": 100.0
+      },
+      "match_winner_play": {
+        "min_edge_percent": 3.0,
+        "bets_count": 34,
+        "hit_rate": 0.529412,
+        "total_profit": -7.924746,
+        "roi": -0.233081,
+        "yield": -0.233081,
+        "avg_odds": 1.576794,
+        "avg_edge_percent": 4.575111,
         "odds_coverage_rows": 19997,
         "odds_coverage_pct": 100.0
       },
@@ -149,30 +148,29 @@
           "params_used": {
             "C": 0.01,
             "class_weight": "balanced",
-            "l1_ratio": 0.0,
             "max_iter": 3000,
             "solver": "lbfgs"
           },
-          "source": "v4_grid_search_results.json (2026-08-07T05:07:48.918557+00:00)"
+          "source": "fallback (Fase 1+2 non ancora eseguita per questo algoritmo)"
         },
         "xgboost": {
           "params_used": {
-            "colsample_bytree": 0.8,
-            "learning_rate": 0.05,
-            "max_depth": 3,
             "n_estimators": 100,
-            "subsample": 0.8
+            "max_depth": 3,
+            "learning_rate": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8
           },
-          "source": "v4_grid_search_results.json (2026-08-07T05:07:48.918557+00:00)"
+          "source": "fallback (Fase 1+2 non ancora eseguita per questo algoritmo)"
         },
         "hist_gradient_boosting": {
           "params_used": {
-            "l2_regularization": 0.0,
-            "learning_rate": 0.05,
+            "max_iter": 100,
             "max_depth": 10,
-            "max_iter": 100
+            "learning_rate": 0.05,
+            "l2_regularization": 0.0
           },
-          "source": "v4_grid_search_results.json (2026-08-07T05:07:48.918557+00:00)"
+          "source": "fallback (Fase 1+2 non ancora eseguita per questo algoritmo)"
         }
       }
     }
@@ -187,9 +185,9 @@
     "odds_coverage_pct": 100.0
   },
   "model_paths": {
-    "voting_ensemble": "C:\\Users\\trott\\git\\tennis_oracle\\backend\\data\\models\\v4\\voting_ensemble.pkl"
+    "voting_ensemble": "backend/data/models/v4/voting_ensemble.pkl"
   },
-  "metrics_path": "C:\\Users\\trott\\git\\tennis_oracle\\backend\\data\\reports\\baseline_v4_metrics.json",
+  "metrics_path": "backend/data/reports/baseline_v4_metrics.json",
   "odds_filter": {
     "required": true,
     "rows_removed": 238582

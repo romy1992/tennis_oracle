@@ -120,7 +120,13 @@ class TestServingMatchesTraining:
 
 class TestEnrichmentColumns:
     def test_the_13_columns_are_exactly_the_ones_serving_cannot_build(self):
-        unavailable = set(serving_unavailable_feature_columns("v4"))
+        from unittest import mock
+
+        from backend.src.app.ml.prediction import predictor as predictor_module
+
+        # Struttura del serving, a prescindere dalle colonne del modello pubblicato.
+        with mock.patch.object(predictor_module, "_trained_feature_columns", return_value=None):
+            unavailable = set(serving_unavailable_feature_columns("v4"))
         assert set(ENRICHMENT_FEATURE_COLUMNS) <= unavailable
         assert len(ENRICHMENT_FEATURE_COLUMNS) == 13
 

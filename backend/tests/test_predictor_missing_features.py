@@ -130,7 +130,8 @@ class TestProductionArtifactServing:
     def test_default_policy_is_legacy_zero_fill(self, policy):
         assert module.missing_feature_policy() == MISSING_FEATURE_POLICY_ZERO
         result = self._predict()
-        assert "missing_feature_policy:zero" in result["warnings"]
+        # Il v4 pubblicato non usa colonne che il serving non costruisce: niente riempimento.
+        assert not any(w.startswith("missing_feature_policy") for w in result["warnings"])
         assert 0.0 < result["prob_player_1_win"] < 1.0
 
     def test_shipped_default_is_the_legacy_policy(self):
@@ -155,7 +156,7 @@ class TestProductionArtifactServing:
         )
         cleaned = module._clean_features(row, "v4")
         missing = [column for column in artifact["feature_columns"] if column not in cleaned.columns]
-        assert set(missing) == set(ENRICHMENT_COLUMNS)
+        assert missing == []
         for column in missing:  # the loop predict_fixture ran before the policy existed
             cleaned[column] = 0
         expected = float(artifact["pipeline"].predict_proba(cleaned[artifact["feature_columns"]])[0][1])
@@ -168,10 +169,8 @@ class TestProductionArtifactServing:
         policy(MISSING_FEATURE_POLICY_IMPUTE)
         imputed = self._predict()
 
-        assert "missing_feature_policy:impute" in imputed["warnings"]
-        assert 0.0 < imputed["prob_player_1_win"] < 1.0
-        # Same model, same real inputs: only the fill of unavailable columns differs.
-        assert imputed["prob_player_1_win"] != pytest.approx(legacy["prob_player_1_win"], abs=1e-9)
+        # Nessuna colonna mancante: la policy non cambia nulla sul v4 pubblicato.
+        assert imputed["prob_player_1_win"] == pytest.approx(legacy["prob_player_1_win"], abs=1e-12)
 
         artifact = module._load_model_artifact("v4", "voting_ensemble")
         builder = _builder(8)
@@ -197,8 +196,9 @@ class TestProductionArtifactServing:
     def test_result_reports_unavailable_columns_without_downgrading_status(self, policy):
         result = self._predict()
         quality = result["data_quality"]
-        assert set(ENRICHMENT_COLUMNS) == set(quality["details"]["unavailable_feature_columns"])
-        assert "enrichment_features_unavailable" in quality["systemic_gaps"]
+        # Il v4 pubblicato non usa l'anagrafica ATP: nessuna colonna indisponibile.
+        assert not quality["details"].get("unavailable_feature_columns")
+        assert "enrichment_features_unavailable" not in quality["systemic_gaps"]
         assert quality["status"] == STATUS_SUFFICIENT
         assert quality["details"]["player_1_prior_matches"] == 8
         assert quality["details"]["bookmaker_count"] == 5

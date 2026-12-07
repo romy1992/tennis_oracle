@@ -65,7 +65,8 @@ def _completed(event_key: int, first: int, second: int, **overrides) -> Fixture:
 class ServingUnavailableColumnsTest(unittest.TestCase):
     def test_v4_static_list_matches_what_the_committed_artifact_misses(self):
         static = serving_unavailable_feature_columns("v4")
-        self.assertEqual(set(static), ENRICHMENT_COLUMNS)
+        # Il v4 pubblicato e' addestrato senza anagrafica ATP: nessuna colonna mancante.
+        self.assertEqual(static, [])
 
         artifact = predictor._load_model_artifact("v4", "voting_ensemble")
         builder = PreMatchFeatureBuilder()
@@ -183,9 +184,9 @@ class PredictionDataQualityReadTest(unittest.TestCase):
         self._seed()
         quality = self._items()[2]["prediction"]["data_quality"]
 
-        self.assertEqual(quality["systemic_gaps"], ["enrichment_features_unavailable"])
-        self.assertEqual(set(quality["details"]["unavailable_feature_columns"]), ENRICHMENT_COLUMNS)
-        self.assertIn("enrichment_features", quality["evaluated"])
+        # Il v4 pubblicato non usa l'anagrafica ATP: nessuna lacuna sistemica.
+        self.assertEqual(quality["systemic_gaps"], [])
+        self.assertEqual(quality["details"].get("unavailable_feature_columns") or [], [])
         self.assertEqual(quality["not_evaluated"], ["player_history", "ranking"])
         self.assertIsNone(quality["details"]["player_1_prior_matches"])
         # A systemic gap is not a downgrade, and unknown history is not assumed.
