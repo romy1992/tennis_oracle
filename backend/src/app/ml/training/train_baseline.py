@@ -1,9 +1,11 @@
 import argparse
 import json
 import logging
+import os
 import pickle
 import sys
 from dataclasses import dataclass
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -250,12 +252,51 @@ def temporal_train_test_split(
     )
 
 
+# Colonne di anagrafica ATP (eta', altezza, mano, livello/round/best_of del
+# torneo, flag di match trovato). In training vengono dal join per nome con i
+# file risultati ATP (atp_singles_enrichment.py), che esistono solo a partita
+# finita: in serving non sono disponibili (predictor.ATP_DEFAULTS le scarta).
+# Escluderle dal training elimina lo scostamento train/serve alla radice.
+ENRICHMENT_FEATURE_COLUMNS = (
+    "player_1_age",
+    "player_2_age",
+    "age_diff",
+    "player_1_height",
+    "player_2_height",
+    "height_diff",
+    "player_1_hand",
+    "player_2_hand",
+    "atp_surface",
+    "atp_tourney_level",
+    "atp_round",
+    "atp_best_of",
+    "atp_match_found",
+)
+EXCLUDE_ENRICHMENT_ENV = "TENNIS_EXCLUDE_ENRICHMENT_FEATURES"
+
+
+def exclude_enrichment_requested() -> bool:
+    """True when the environment asks training to drop the ATP enrichment columns."""
+    return os.environ.get(EXCLUDE_ENRICHMENT_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def selected_feature_columns(
     dataframe: pd.DataFrame,
     model_version: str = "v2",
+    exclude: Iterable[str] | None = None,
 ) -> list[str]:
+    """Pre-match feature columns for training.
+
+    ``exclude`` removes extra columns; when ``None`` and the env var
+    ``TENNIS_EXCLUDE_ENRICHMENT_FEATURES`` is truthy, the ATP enrichment
+    columns are removed for v3/v4 (default behaviour is unchanged).
+    """
     allowed = allowed_feature_columns(model_version)
-    excluded = leakage_excluded_columns(model_version)
+    excluded = set(leakage_excluded_columns(model_version))
+    if exclude is not None:
+        excluded.update(exclude)
+    elif model_version in ("v3", "v4") and exclude_enrichment_requested():
+        excluded.update(ENRICHMENT_FEATURE_COLUMNS)
     return [
         column
         for column in allowed

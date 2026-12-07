@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import logging
 import pickle
+import re
 import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Callable
 
+import numpy as np
 import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -45,6 +48,7 @@ from backend.src.app.ml.model_versioning import (
     MODEL_VERSIONS,
     ModelVersion,
     PROCESSED_DATA_DIR,
+    REPORTS_DIR,
     select_training_dataset_path,
 )
 from backend.src.entity import MatchPrediction, NextFixture
@@ -148,6 +152,84 @@ def serving_unavailable_feature_columns(model_version: str) -> list[str]:
     if model_version in {"v3", "v4"}:
         built.update(ODDS_FEATURE_COLUMNS)
     return [column for column in allowed_feature_columns(model_version) if column not in built]
+
+
+CALIBRATION_METHODS = ("platt", "isotonic")
+
+
+def calibration_artifacts_dir() -> Path:
+    return Path(REPORTS_DIR) / "calibration" / "artifacts"
+
+
+def _calibration_settings() -> tuple[bool, str, int | None]:
+    from backend.src.app.core.config import get_settings
+
+    settings = get_settings()
+    method = str(getattr(settings, "match_winner_calibration_method", "") or "").strip().lower()
+    if method not in CALIBRATION_METHODS:
+        method = "platt"
+    run_id = getattr(settings, "match_winner_calibration_run_id", None)
+    return bool(getattr(settings, "match_winner_apply_calibration", False)), method, run_id
+
+
+@lru_cache(maxsize=8)
+def _load_calibrator(
+    model_version: str,
+    model_name: str,
+    method: str,
+    run_id: int | None,
+    artifacts_dir: str,
+) -> dict[str, Any] | None:
+    """Saved calibrator payload for exactly this model, or None.
+
+    Files are ``calibration_run_<id>_<version>_<model>_<method>.pkl`` written by
+    the calibration job. With ``run_id`` None the highest run id wins. A
+    calibrator is never borrowed from a different model_name.
+    """
+    pattern = re.compile(
+        rf"^calibration_run_(\d+)_{re.escape(model_version)}_{re.escape(model_name)}_{re.escape(method)}\.pkl$"
+    )
+    directory = Path(artifacts_dir)
+    if not directory.is_dir():
+        return None
+    candidates: list[tuple[int, Path]] = []
+    for path in directory.iterdir():
+        match = pattern.match(path.name)
+        if match and (run_id is None or int(match.group(1)) == run_id):
+            candidates.append((int(match.group(1)), path))
+    if not candidates:
+        return None
+    found_run_id, path = max(candidates)
+    try:
+        with path.open("rb") as handle:
+            payload = pickle.load(handle)
+    except Exception:  # noqa: BLE001 - a broken artifact must not break serving
+        logger.exception("Calibrator artifact unreadable: %s", path)
+        return None
+    if not isinstance(payload, dict) or payload.get("calibrator") is None:
+        return None
+    return {"calibrator": payload["calibrator"], "method": method, "run_id": found_run_id}
+
+
+def apply_saved_calibration(
+    prob_raw: float,
+    *,
+    model_version: str,
+    model_name: str,
+) -> tuple[float, str]:
+    """Calibrated probability and a warning tag ("calibration_applied:..." or "calibration_unavailable:...").
+
+    Only called when ``match_winner_apply_calibration`` is on.
+    """
+    from backend.src.app.ml.training.calibration import apply_calibrator
+
+    _enabled, method, run_id = _calibration_settings()
+    loaded = _load_calibrator(model_version, model_name, method, run_id, str(calibration_artifacts_dir()))
+    if loaded is None:
+        return prob_raw, f"calibration_unavailable:{model_version}/{model_name}/{method}"
+    calibrated = float(apply_calibrator(method, loaded["calibrator"], np.asarray([prob_raw], dtype=float))[0])
+    calibrated = min(max(calibrated, 0.0), 1.0)
+    return calibrated, f"calibration_applied:{method}:run{loaded['run_id']}"
 
 
 def _ensure_logistic_regression_compat(obj: Any) -> bool:
@@ -581,6 +663,12 @@ def predict_fixture(
 
     probabilities = pipeline.predict_proba(cleaned[feature_columns])[0]
     prob_player_1_win = float(probabilities[1])
+    prob_player_1_win_raw = prob_player_1_win
+    if _calibration_settings()[0]:
+        prob_player_1_win, calibration_tag = apply_saved_calibration(
+            prob_player_1_win_raw, model_version=model_version, model_name=model_name
+        )
+        warnings.append(calibration_tag)
     predicted_winner = "First Player" if prob_player_1_win >= 0.5 else "Second Player"
     confidence = max(prob_player_1_win, 1.0 - prob_player_1_win)
 
@@ -589,6 +677,7 @@ def predict_fixture(
         "model_version": model_version,
         "model_name": model_name,
         "prob_player_1_win": prob_player_1_win,
+        "prob_player_1_win_raw": prob_player_1_win_raw,
         "predicted_winner": predicted_winner,
         "confidence": confidence,
         "features_available": features_available,
@@ -682,3 +771,4 @@ def predict_upcoming_fixtures(
 
 def clear_model_cache() -> None:
     _load_model_artifact.cache_clear()
+    _load_calibrator.cache_clear()

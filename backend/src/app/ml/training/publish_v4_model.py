@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import pickle
 import sys
 from pathlib import Path
@@ -54,6 +55,7 @@ from backend.src.app.ml.training.train_baseline import (  # noqa: E402
     TrainingResult,
     build_preprocessor,
     classification_metrics,
+    EXCLUDE_ENRICHMENT_ENV,
     excluded_feature_columns,
     filter_rows_with_valid_odds,
     market_benchmark_metrics,
@@ -232,7 +234,17 @@ def main() -> None:
     parser.add_argument("--reports-dir", default=str(REPORTS_DIR))
     parser.add_argument("--test-size", type=float, default=DEFAULT_TEST_SIZE)
     parser.add_argument("--edge-threshold", type=float, default=DEFAULT_EDGE_THRESHOLD)
+    parser.add_argument(
+        "--exclude-enrichment",
+        action="store_true",
+        help=(
+            "Addestra senza le 13 colonne di anagrafica ATP non disponibili in serving "
+            "(equivale a TENNIS_EXCLUDE_ENRICHMENT_FEATURES=1)."
+        ),
+    )
     args = parser.parse_args()
+    if args.exclude_enrichment:
+        os.environ[EXCLUDE_ENRICHMENT_ENV] = "1"
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logger.info("Avvio pubblicazione modello v4 ufficiale")

@@ -172,6 +172,18 @@ class Settings(BaseSettings):
     # docs/platform-audit/IMPLEMENTATION_LOG.md before enabling "impute".
     match_winner_missing_feature_policy: str = "zero"
 
+    # Apply a saved probability calibrator (platt / isotonic, produced by the
+    # calibration job run_calibration -> reports/calibration/artifacts) to the
+    # match-winner probability at inference. Default off: the calibrator is
+    # looked up for the exact (model_version, model_name, method); if none is
+    # saved the raw probability is kept and a warning is added. Turn it on only
+    # after the check in docs (piano-miglioramento/agenti/tennis-vincente.md).
+    match_winner_apply_calibration: bool = False
+    # "platt" or "isotonic" (anything else falls back to platt).
+    match_winner_calibration_method: str = "platt"
+    # Pin a calibration run id; None = the highest run id saved for the model.
+    match_winner_calibration_run_id: int | None = None
+
     # ``prediction.data_quality`` on GET /api/next-fixtures/predictions: also
     # evaluate each player's match history when the page is read (reasons
     # player_N_no_history / player_N_low_history). It costs one aggregate query
