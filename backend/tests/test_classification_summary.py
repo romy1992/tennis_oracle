@@ -7,7 +7,6 @@ import pandas as pd
 
 from backend.src.app.ml.evaluation.classification_summary import (
     classification_summary,
-    in_sample_classification_summary,
 )
 from backend.src.app.ml.training.train_first_set_winner import _simple_classification_metrics
 from backend.src.app.ml.training.train_over_under_games import _classification_and_roi_metrics
@@ -36,9 +35,6 @@ class ClassificationSummaryTest(unittest.TestCase):
 
     def test_non_solleva_su_input_errato(self):
         self.assertIsNone(classification_summary(["a"], [0.5]))
-
-    def test_in_sample_non_solleva(self):
-        self.assertIsNone(in_sample_classification_summary(object(), None, [1, 0]))
 
 
 class ClassificationPresenteNeiMercatiTest(unittest.TestCase):

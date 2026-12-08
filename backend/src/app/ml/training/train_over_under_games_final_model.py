@@ -34,7 +34,6 @@ from typing import Any
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from backend.src.app.ml.evaluation.classification_summary import in_sample_classification_summary
 from backend.src.app.ml.datasets.over_under_games_odds_builder import DEFAULT_LINE, OVER_UNDER_ODDS_FEATURE_COLUMNS
 from backend.src.app.ml.model_versioning import MODELS_DIR, PROCESSED_DATA_DIR
 from backend.src.app.ml.training.train_baseline import build_preprocessor, selected_feature_columns
@@ -125,7 +124,6 @@ def train_final_over_under_games_model(
         "date_max": _date_max(dataframe),
         "model_path": str(model_path),
         "dataset_path": str(dataset_path),
-        "classification": in_sample_classification_summary(pipeline, x, y),
         "walk_forward_reference": (
             "data/reports/over_under_games_walk_forward_mature_results.json "
             "(random_forest ROC AUC ~0.57 medio sui fold del periodo maturo; "

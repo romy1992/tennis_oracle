@@ -64,21 +64,3 @@ def classification_summary(y_true: Any, prob_1: Any, threshold: float = 0.5) -> 
     except Exception:  # noqa: BLE001 - il report e' accessorio
         logger.warning("classification_summary non calcolabile", exc_info=True)
         return None
-
-
-def in_sample_classification_summary(pipeline: Any, x: Any, y_true: Any) -> dict[str, Any] | None:
-    """Riepilogo sulle previsioni IN-SAMPLE di un modello finale.
-
-    I modelli finali sono addestrati su tutto lo storico senza holdout: queste
-    metriche NON sono una stima out-of-sample (ottimistiche) e vanno lette
-    solo come controllo di coerenza. Nessun nuovo addestramento. Non solleva
-    mai eccezioni.
-    """
-    try:
-        summary = classification_summary(y_true, pipeline.predict_proba(x)[:, 1])
-        if summary is not None:
-            summary["scope"] = "in_sample_training_no_holdout"
-        return summary
-    except Exception:  # noqa: BLE001 - il report e' accessorio
-        logger.warning("in_sample_classification_summary non calcolabile", exc_info=True)
-        return None
