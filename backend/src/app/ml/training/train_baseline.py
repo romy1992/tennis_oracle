@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[5]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from backend.src.app.ml.evaluation.classification_summary import classification_summary
 from backend.src.app.ml.datasets.odds_builder import roi  # noqa: E402
 from backend.src.app.ml.model_versioning import (  # noqa: E402
     COMPARISON_PATH,
@@ -551,6 +552,7 @@ def classification_metrics(
         "roc_auc": _safe_roc_auc(y_test, probabilities),
         "log_loss": _safe_log_loss(y_test, probabilities),
         "confusion_matrix": confusion_matrix(y_test, predictions, labels=[0, 1]).tolist(),
+        "classification": classification_summary(y_test, probabilities),
         "class_distribution_train": _class_distribution(y_train),
         "class_distribution_test": _class_distribution(y_test),
         "value_bet_overall": value_bets_overall,

@@ -34,6 +34,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from backend.src.app.ml.evaluation.classification_summary import in_sample_classification_summary
 from backend.src.app.ml.model_versioning import MODELS_DIR, PROCESSED_DATA_DIR
 from backend.src.app.ml.training.train_baseline import build_preprocessor, selected_feature_columns
 from backend.src.app.ml.training.train_first_set_winner import (
@@ -113,6 +114,7 @@ def train_final_first_set_winner_model(
         "date_max": _date_max(dataframe),
         "model_path": str(model_path),
         "dataset_path": str(dataset_path),
+        "classification": in_sample_classification_summary(pipeline, x, y),
         "walk_forward_reference": (
             "data/reports/first_set_winner_walk_forward_results.json "
             "(random_forest ROC AUC 0.733 medio sui fold completati; "

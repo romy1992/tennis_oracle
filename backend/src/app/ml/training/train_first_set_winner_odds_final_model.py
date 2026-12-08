@@ -23,6 +23,7 @@ from typing import Any
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from backend.src.app.ml.evaluation.classification_summary import in_sample_classification_summary
 from backend.src.app.ml.datasets.first_set_winner_odds_builder import FIRST_SET_ODDS_FEATURE_COLUMNS
 from backend.src.app.ml.model_versioning import MODELS_DIR, PROCESSED_DATA_DIR
 from backend.src.app.ml.training.train_baseline import build_preprocessor, selected_feature_columns
@@ -112,6 +113,7 @@ def train_final_first_set_winner_odds_model(
         "date_max": _date_max(dataframe),
         "model_path": str(model_path),
         "dataset_path": str(dataset_path),
+        "classification": in_sample_classification_summary(pipeline, x, y),
         "walk_forward_reference": (
             "data/reports/first_set_winner_odds_walk_forward_results.json "
             "(quick expanding: logistic_regression AUC ~0.732, ROI ~-4.9% — "

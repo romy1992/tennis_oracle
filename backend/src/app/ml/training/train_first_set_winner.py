@@ -55,6 +55,7 @@ from typing import Any
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from backend.src.app.ml.evaluation.classification_summary import classification_summary
 from backend.src.app.ml.datasets.score_parser import (
     attach_score_targets_to_dataset,
     build_score_targets_dataframe,
@@ -186,6 +187,7 @@ def _simple_classification_metrics(
         "log_loss": round(float(log_loss(y, probs, labels=[0, 1])), 6),
         "brier_score": round(float(brier_score_loss(y, probs)), 6),
         "confusion_matrix": confusion_matrix(y, predictions, labels=[0, 1]).tolist(),
+        "classification": classification_summary(y, probs),
         "class_distribution": {int(k): int(v) for k, v in y.value_counts().to_dict().items()},
         "eval_rows": int(mask.sum()),
         "eval_rows_total": int(len(y_true)),

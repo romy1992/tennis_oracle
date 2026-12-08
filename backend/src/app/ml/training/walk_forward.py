@@ -25,6 +25,7 @@ from typing import Any, Callable, Literal
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from backend.src.app.ml.evaluation.classification_summary import classification_summary
 from backend.src.app.ml.model_versioning import (
     ACTIVE_MATCH_WINNER_VERSIONS,
     MODEL_VERSIONS,
@@ -580,6 +581,7 @@ def _evaluate_official_contenders(
     for name in contenders:
         probs = pd.to_numeric(probabilities_by_name[name], errors="coerce").loc[common_mask]
         metrics = _compute_official_metrics(y_true, probs, odds_1, odds_2)
+        metrics["classification"] = classification_summary(y_true, probs)
         metrics["official_common_sample_rows"] = common_rows
         metrics["official_sample_mismatch_detected"] = sample_meta["sample_mismatch_detected"]
         metrics_by_contender[name] = metrics
