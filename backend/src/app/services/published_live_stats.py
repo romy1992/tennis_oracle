@@ -84,6 +84,10 @@ class _MatchContext:
     # regardless of the overall match-winner ``actual_winner`` above.
     first_set_winner_side: str | None = None
     total_games: int | None = None
+    # Numero di set giocati e differenza game (player_1 - player_2): per
+    # number_of_sets / handicap_games; valorizzati come total_games.
+    sets_played: int | None = None
+    game_diff_p1: int | None = None
     # Latest known scheduled kickoff (UTC-naive) of the fixture. A "closing"
     # quote captured after it cannot be trusted as pre-match, so CLV ignores it.
     # None when the schedule has no explicit time (kickoff unknown).
@@ -281,6 +285,8 @@ def _load_match_contexts(db: Session, event_keys: list[int]) -> dict[int, _Match
             )
             first_set_winner_side = None
             total_games = None
+            sets_played = None
+            game_diff_p1 = None
             # First-set bets are resolved as soon as set 1 itself is complete
             # and valid. A later retirement can make the whole match unusable
             # for training/total-games settlement without invalidating a set
@@ -293,6 +299,8 @@ def _load_match_contexts(db: Session, event_keys: list[int]) -> dict[int, _Match
                     first_set_winner_side = "Second Player"
             if parsed_score.is_valid_for_training:
                 total_games = parsed_score.total_games
+                sets_played = parsed_score.sets_played
+                game_diff_p1 = parsed_score.total_games_player_1 - parsed_score.total_games_player_2
             contexts[event_key] = _MatchContext(
                 lifecycle=lifecycle,
                 actual_winner=fixture.event_winner
@@ -304,6 +312,8 @@ def _load_match_contexts(db: Session, event_keys: list[int]) -> dict[int, _Match
                 event_date=fixture.event_date,
                 first_set_winner_side=first_set_winner_side,
                 total_games=total_games,
+                sets_played=sets_played,
+                game_diff_p1=game_diff_p1,
                 kickoff_utc=_scheduled_kickoff_utc(fixture.event_date, fixture.event_time),
             )
             continue
@@ -1056,6 +1066,38 @@ def _settle_over_under_games(
     return predicted_side, actual_side, True
 
 
+_NUMBER_OF_SETS_SELECTION_RE = re.compile(r"^([23])\s+sets?$", re.IGNORECASE)
+_HANDICAP_SELECTION_RE = re.compile(r"^(First|Second)\s+Player\s+([+-]\d+(?:\.\d+)?)$", re.IGNORECASE)
+
+
+def _settle_number_of_sets(
+    tip: PublishedPrediction, context: _MatchContext
+) -> tuple[str | None, str | None, bool]:
+    """Selection "3 sets" / "2 sets": confronto con i set giocati (match concluso e valido)."""
+    match = _NUMBER_OF_SETS_SELECTION_RE.match((tip.selection or "").strip())
+    if match is None:
+        return None, None, False
+    predicted = match.group(1)
+    if context.sets_played is None:
+        return predicted, None, False
+    return predicted, str(context.sets_played), True
+
+
+def _settle_handicap_games(
+    tip: PublishedPrediction, context: _MatchContext
+) -> tuple[str | None, str | None, bool]:
+    """Selection "First Player -3.5" / "Second Player +3.5": il lato copre se
+    differenza game del lato + linea > 0 (nessun push con linee x.5)."""
+    match = _HANDICAP_SELECTION_RE.match((tip.selection or "").strip())
+    if match is None:
+        return None, None, False
+    if context.game_diff_p1 is None:
+        return "Cover", None, False
+    side_diff = context.game_diff_p1 if match.group(1).lower() == "first" else -context.game_diff_p1
+    covers = side_diff + float(match.group(2)) > 0
+    return "Cover", "Cover" if covers else "Not cover", True
+
+
 def _settle_tip(
     tip: PublishedPrediction,
     context: _MatchContext,
@@ -1071,6 +1113,10 @@ def _settle_tip(
         )
     elif tip.market == "over_under_games":
         predicted, actual, has_result = _settle_over_under_games(tip, context)
+    elif tip.market == "number_of_sets":
+        predicted, actual, has_result = _settle_number_of_sets(tip, context)
+    elif tip.market == "handicap_games":
+        predicted, actual, has_result = _settle_handicap_games(tip, context)
     else:
         predicted = selection_to_predicted_winner(tip.selection, player_1, player_2)
         actual = context.actual_winner
