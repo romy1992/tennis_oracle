@@ -4,7 +4,7 @@ Per UN evento (`event_key`):
 1. riscarica da api-tennis la partita (`get_fixtures` con `match_key`): calendario/quote se e' ancora da giocare,
    risultato se e' conclusa (la partita passa tra le giocate e le predizioni salvate vengono risolte);
 2. se non e' ancora conclusa, rigenera la predizione del vincitore per ogni combinazione modello attiva e
-   le predizioni dei mercati extra (1° set, O/U games) - queste ultime restano congelate se gia' pubblicate
+   le predizioni dei mercati extra (1° set, O/U games, numero di set, handicap game) - queste ultime restano congelate se gia' pubblicate
    (stesse regole dell'"Aggiorna tutto": una predizione pubblicata non viene riscritta).
 Il regolamento delle tip pubblicate si calcola dai risultati: nessun passo di settlement a parte.
 Non parte se un aggiornamento globale e' in corso (stesse tabelle)."""
@@ -22,6 +22,7 @@ from backend.src.app.services.extra_market_predictions import (
     DEFAULT_PUBLICATION_SOURCE,
     EXTRA_MARKET_PREDICTORS,
     _publish_result,
+    predictor_results,
 )
 from backend.src.entity import NextFixture
 from backend.src.service.import_next_fixtures import (
@@ -94,10 +95,21 @@ def refresh_single_event(db: Session, event_key: int) -> dict[str, Any]:
     try:
         feature_builder = PreMatchFeatureBuilder.from_db(db, model_version="v3")
         for predict_fn, market_key in EXTRA_MARKET_PREDICTORS:
-            extra = predict_fn(fixture, feature_builder=feature_builder)
-            result["extra_markets"][market_key] = _publish_result(
-                db, fixture, extra, publication_source=DEFAULT_PUBLICATION_SOURCE, dry_run=False
-            )
+            statuses = [
+                _publish_result(
+                    db, fixture, extra, publication_source=DEFAULT_PUBLICATION_SOURCE, dry_run=False
+                )
+                for extra in predictor_results(predict_fn, fixture, feature_builder)
+            ]
+            if len(statuses) == 1:
+                result["extra_markets"][market_key] = statuses[0]
+            elif not statuses:
+                result["extra_markets"][market_key] = "skipped_not_applicable"
+            else:  # piu' righe (linee O/U, handicap): conteggio per esito
+                summary: dict[str, int] = {}
+                for status in statuses:
+                    summary[status] = summary.get(status, 0) + 1
+                result["extra_markets"][market_key] = summary
     except Exception as exc:  # noqa: BLE001
         logger.exception("single-event refresh: mercati extra falliti")
         result["errors"]["extra_markets"] = str(exc)

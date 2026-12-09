@@ -30,9 +30,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.src.app.db.session import SessionLocal
-from backend.src.app.ml.prediction.extra_markets_predictor import (
-    predict_first_set_winner,
-    predict_over_under_games,
+from backend.src.app.ml.prediction.extra_markets_v2_predictor import (
+    predict_first_set_winner_active,
+    predict_new_extra_markets,
+    predict_over_under_games_active,
 )
 from backend.src.app.ml.prediction.predictor import PreMatchFeatureBuilder
 from backend.src.app.schemas.published_prediction import PublicationSource, PublishedPredictionCreate
@@ -55,10 +56,27 @@ PUBLICATION_SOURCE_CHOICES = ("admin_api", "telegram", "global_update", "system"
 # market_key) once trained + wired into extra_markets_predictor.py, and it
 # is automatically generated/published by this function and by the
 # global-update orchestrator phase that calls it.
+#
+# Un predittore ritorna un dict oppure una lista di dict (piu' righe: linee O/U,
+# linee handicap). Primo set / O/U scelgono modello v2 o precedente in base alle
+# impostazioni (rollback: OVER_UNDER_GAMES_MODEL / FIRST_SET_WINNER_MODEL =
+# legacy, vedi extra_markets_v2_predictor.py).
 EXTRA_MARKET_PREDICTORS: tuple[tuple[Any, str], ...] = (
-    (predict_first_set_winner, "first_set_winner"),
-    (predict_over_under_games, "over_under_games"),
+    (predict_first_set_winner_active, "first_set_winner"),
+    (predict_over_under_games_active, "over_under_games"),
+    (predict_new_extra_markets, "extra_markets_v2"),
 )
+# Predittori che funzionano anche senza quote del vincente (variante features_S):
+# vengono eseguiti su tutte le partite, non solo su quelle con quote.
+ALL_FIXTURES_MARKET_KEYS = frozenset({"over_under_games", "extra_markets_v2"})
+
+
+def predictor_results(predict_fn: Any, fixture: Any, feature_builder: Any) -> list[dict[str, Any]]:
+    """Normalizza l'output di un predittore (dict o lista di dict) in lista."""
+    output = predict_fn(fixture, feature_builder=feature_builder)
+    if output is None:
+        return []
+    return list(output) if isinstance(output, (list, tuple)) else [output]
 
 
 def _already_published(
@@ -154,6 +172,7 @@ def _publish_result(
         publication_source == DEFAULT_PUBLICATION_SOURCE
         and odds is not None
         and value_decision == "PLAY"
+        and result.get("official_eligible", True)
     )
 
     try:
@@ -208,25 +227,37 @@ def run_extra_market_predictions_generation(
     per_market: dict[str, dict[str, int]] = {key: {} for _, key in EXTRA_MARKET_PREDICTORS}
 
     def _run(session: Session) -> None:
-        fixtures = list_next_fixtures(
-            db=session,
-            from_date=today,
-            to_date=today + timedelta(days=days_forward),
-            limit=500,
-            odds_required=True,
-        )
+        window = dict(db=session, from_date=today, to_date=today + timedelta(days=days_forward))
+        fixtures = list_next_fixtures(**window, limit=500, odds_required=True)
+        all_fixtures = fixtures
+        if any(key in ALL_FIXTURES_MARKET_KEYS for _, key in EXTRA_MARKET_PREDICTORS):
+            # I modelli v2 hanno anche la variante senza quote: servono pure le
+            # partite senza quote del vincente.
+            all_fixtures = list_next_fixtures(**window, limit=2000, odds_required=False)
         feature_builder = PreMatchFeatureBuilder.from_db(session, model_version="v3")
 
-        for fixture in fixtures:
-            for predict_fn, market_key in EXTRA_MARKET_PREDICTORS:
-                result = predict_fn(fixture, feature_builder=feature_builder)
-                status = _publish_result(
-                    session, fixture, result, publication_source=publication_source, dry_run=dry_run,
-                )
-                per_market[market_key][status] = per_market[market_key].get(status, 0) + 1
-                counts[status] = counts.get(status, 0) + 1
+        for predict_fn, market_key in EXTRA_MARKET_PREDICTORS:
+            scope = all_fixtures if market_key in ALL_FIXTURES_MARKET_KEYS else fixtures
+            for fixture in scope:
+                try:
+                    results = predictor_results(predict_fn, fixture, feature_builder)
+                except Exception:  # noqa: BLE001 - una partita non blocca le altre
+                    logger.exception(
+                        "Predittore %s fallito per event_key=%s", market_key, getattr(fixture, "event_key", None)
+                    )
+                    stats = per_market.setdefault(market_key, {})
+                    stats["error"] = stats.get("error", 0) + 1
+                    counts["error"] = counts.get("error", 0) + 1
+                    continue
+                for result in results:
+                    status = _publish_result(
+                        session, fixture, result, publication_source=publication_source, dry_run=dry_run,
+                    )
+                    stats = per_market.setdefault(market_key, {})
+                    stats[status] = stats.get(status, 0) + 1
+                    counts[status] = counts.get(status, 0) + 1
 
-        counts["_fixtures_considered"] = len(fixtures)
+        counts["_fixtures_considered"] = len(all_fixtures)
 
     if db is not None:
         _run(db)
