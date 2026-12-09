@@ -40,6 +40,48 @@ FIRST_SET_WINNER_MODEL_NAME = "logistic_regression"
 OVER_UNDER_GAMES_MODEL_VERSION = "over_under_games_v1"
 OVER_UNDER_GAMES_MODEL_NAME = "random_forest"
 
+# Modelli "extra v2" (train_extra_markets_v2.py, cartella MODELS_DIR/extra_v2):
+# una sola versione di ledger per tutti i mercati v2; il mercato (``market``) e
+# la linea nella ``selection`` distinguono le righe. Vedi
+# ``extra_markets_v2_predictor.py``.
+EXTRA_V2_MODEL_VERSION = "extra_v2"
+EXTRA_V2_NEW_MARKETS: tuple[str, ...] = ("number_of_sets", "handicap_games")
+
+
+def active_extra_market_versions() -> dict[str, tuple[str, ...]]:
+    """Versioni di ledger "vive" per ogni mercato extra, secondo le impostazioni.
+
+    Serve alle letture (API partite, schedine) per ignorare le righe del
+    modello disattivato: dopo un rollback (``OVER_UNDER_GAMES_MODEL=legacy`` o
+    ``FIRST_SET_WINNER_MODEL=legacy``) le righe ``extra_v2`` gia' pubblicate
+    restano nel ledger ma non vengono piu' mostrate ne' usate.
+    """
+    from backend.src.app.core.config import get_settings
+
+    settings = get_settings()
+    first_set_v2 = getattr(settings, "first_set_winner_model", "extra_v2") != "legacy"
+    over_under_v2 = getattr(settings, "over_under_games_model", "extra_v2") != "legacy"
+    new_markets_enabled = bool(getattr(settings, "extra_markets_v2_enabled", True))
+    active: dict[str, tuple[str, ...]] = {
+        "first_set_winner": (
+            FIRST_SET_WINNER_ARCHIVED_VERSION,
+            FIRST_SET_WINNER_MODEL_VERSION,
+            *((EXTRA_V2_MODEL_VERSION,) if first_set_v2 else ()),
+        ),
+        "over_under_games": (
+            OVER_UNDER_GAMES_MODEL_VERSION,
+            *((EXTRA_V2_MODEL_VERSION,) if over_under_v2 else ()),
+        ),
+    }
+    if new_markets_enabled:
+        for market in EXTRA_V2_NEW_MARKETS:
+            active[market] = (EXTRA_V2_MODEL_VERSION,)
+    return active
+
+
+def is_active_extra_market_row(market: str | None, model_version: str | None) -> bool:
+    return model_version in active_extra_market_versions().get(market or "", ())
+
 
 def _alias_numpy_pickle_modules() -> bool:
     try:
@@ -52,7 +94,7 @@ def _alias_numpy_pickle_modules() -> bool:
     return True
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=64)
 def _load_extra_model_artifact(model_dir_name: str, model_name: str, models_dir: str) -> dict[str, Any]:
     """Stesso pattern di ``predictor._load_model_artifact`` ma con path
     dedicato (fuori da ``MODEL_VERSIONS``/``ModelVersion``, che restano

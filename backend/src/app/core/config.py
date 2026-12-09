@@ -172,6 +172,20 @@ class Settings(BaseSettings):
     # docs/platform-audit/IMPLEMENTATION_LOG.md before enabling "impute".
     match_winner_missing_feature_policy: str = "zero"
 
+    # Mercati extra "v2" (modelli addestrati da train_extra_markets_v2, cartella
+    # backend/data/models/extra_v2). Rollback senza redeploy di codice:
+    #   OVER_UNDER_GAMES_MODEL=legacy   -> torna a over_under_games_v1 (random
+    #                                      forest con quote O/U, solo linea 20.5)
+    #   FIRST_SET_WINNER_MODEL=legacy   -> torna a first_set_winner_v2 (con quote
+    #                                      1 set dedicate)
+    #   EXTRA_MARKETS_V2_ENABLED=false  -> non genera piu' numero di set e
+    #                                      handicap game (mercati nuovi).
+    # Le righe gia' pubblicate nel ledger restano; le letture (API, schedine)
+    # considerano solo le versioni attive per il valore scelto.
+    over_under_games_model: Literal["extra_v2", "legacy"] = "extra_v2"
+    first_set_winner_model: Literal["extra_v2", "legacy"] = "extra_v2"
+    extra_markets_v2_enabled: bool = True
+
     # Apply a saved probability calibrator (platt / isotonic, produced by the
     # calibration job run_calibration -> reports/calibration/artifacts) to the
     # match-winner probability at inference. Default off: the calibrator is
