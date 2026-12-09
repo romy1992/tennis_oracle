@@ -87,6 +87,9 @@ class ExtraMarketPredictionRead(BaseModel):
     the model alone."""
 
     market: str
+    # Linea del mercato (Over/Under game, handicap game), ricavata dalla selection;
+    # None per primo set e numero di set. Distingue piu' righe dello stesso mercato.
+    line: float | None = None
     model_version: str
     model_name: str | None = None
     selection: str

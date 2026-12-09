@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from datetime import date, datetime, time, timezone
 from zoneinfo import ZoneInfo
@@ -523,6 +524,15 @@ def _apply_list_filters(
     return stmt
 
 
+_SELECTION_LINE_RE = re.compile(r"([+-]?\d+\.\d+)\s*$")
+
+
+def selection_market_line(selection: str | None) -> float | None:
+    """Linea decimale in coda alla selection ("Over 20.5" -> 20.5, "First Player -3.5" -> -3.5)."""
+    match = _SELECTION_LINE_RE.search(selection or "")
+    return float(match.group(1)) if match else None
+
+
 def list_latest_published_predictions_by_event_keys(
     db: Session,
     event_keys: list[int],
@@ -541,7 +551,7 @@ def list_latest_published_predictions_by_event_keys(
     the same event/model version (for example different sources, or a changed
     selection). First retain the latest content version of every immutable
     publication, then collapse those competing publications to the most recent
-    row for each ``(event_key, model_version)`` market identity.
+    row for each ``(event_key, model_version, market, line)`` identity.
     """
     if not event_keys:
         return {}
@@ -558,9 +568,11 @@ def list_latest_published_predictions_by_event_keys(
         if current is None or row.content_version > current.content_version:
             latest_by_publication[row.publication_id] = row
 
-    latest_by_event_market: dict[tuple[int, str], PublishedPrediction] = {}
+    latest_by_event_market: dict[tuple[int, str, str | None, float | None], PublishedPrediction] = {}
     for row in latest_by_publication.values():
-        key = (row.event_key, row.model_version)
+        # Piu' righe dello stesso modello possono convivere per mercato e linea
+        # (O/U 20.5/21.5/22.5, handicap, numero di set): non vanno collassate.
+        key = (row.event_key, row.model_version, row.market, selection_market_line(row.selection))
         current = latest_by_event_market.get(key)
         row_order = (row.published_at, int(row.id or 0))
         if current is None or row_order > (current.published_at, int(current.id or 0)):

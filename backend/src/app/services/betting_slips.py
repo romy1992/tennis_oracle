@@ -33,10 +33,13 @@ from backend.src.app.ml.model_versioning import (
     ModelVersion,
 )
 from backend.src.app.ml.prediction.extra_markets_predictor import (
+    EXTRA_V2_MODEL_VERSION,
+    FIRST_SET_WINNER_ARCHIVED_VERSION,
     FIRST_SET_WINNER_MODEL_NAME,
     FIRST_SET_WINNER_MODEL_VERSION,
     OVER_UNDER_GAMES_MODEL_NAME,
     OVER_UNDER_GAMES_MODEL_VERSION,
+    active_extra_market_versions,
 )
 from backend.src.app.ml.prediction.predictor import DEFAULT_MODEL_NAME
 from backend.src.app.models import (
@@ -78,7 +81,10 @@ from backend.src.app.services.match_lifecycle import (
     slip_profit_units,
 )
 from backend.src.app.services.predictions import COMPLETED_WINNERS, _predictions_by_event_key, _resolve_model_name
-from backend.src.app.services.published_predictions import list_latest_published_predictions_by_event_keys
+from backend.src.app.services.published_predictions import (
+    list_latest_published_predictions_by_event_keys,
+    selection_market_line,
+)
 from backend.src.app.services.single_match_value import (
     DEFAULT_MIN_EDGE_PERCENT,
     calculate_expected_roi,
@@ -161,6 +167,38 @@ def get_betting_slip_pool_window(
         timezone=settings.betting_slip_timezone,
     )
 
+# Le schedine usano solo la linea O/U storica (20.5): i modelli extra_v2
+# pubblicano anche 21.5/22.5, che restano fuori dal pool.
+SLIP_OVER_UNDER_LINE = 20.5
+
+
+def _active_versions(market: str) -> tuple[str, ...]:
+    """Versioni di ledger attive per il mercato (rollback-aware)."""
+    versions = active_extra_market_versions().get(market, ())
+    # La v1 archiviata del primo set non e' mai stata candidata per le schedine.
+    return tuple(v for v in versions if v != FIRST_SET_WINNER_ARCHIVED_VERSION)
+
+
+def _slip_model_version(market: str, legacy_version: str) -> str:
+    return EXTRA_V2_MODEL_VERSION if EXTRA_V2_MODEL_VERSION in _active_versions(market) else legacy_version
+
+
+def _slip_rows(rows, market: str, *, line: float | None = None) -> list:
+    """Righe del ledger candidate per le schedine: mercato giusto, versione attiva, linea storica."""
+    active = _active_versions(market)
+    selected = []
+    for row in rows:
+        if row.model_version not in active:
+            continue
+        # extra_v2 e' una versione condivisa da piu' mercati: serve il filtro sul mercato.
+        if row.model_version == EXTRA_V2_MODEL_VERSION and row.market != market:
+            continue
+        if line is not None and selection_market_line(row.selection) != line:
+            continue
+        selected.append(row)
+    return selected
+
+
 # Mercati inclusi di default nel pool "a valore" delle schedine. Tutti e tre
 # hanno quote bookmaker reali (Home/Away, Home/Away 1st Set, O/U games).
 DEFAULT_SLIP_MARKETS: tuple[str, ...] = (
@@ -197,14 +235,18 @@ def _slip_market_models(
         BettingSlipMarketModelRead(
             market="first_set_winner",
             label="Primo set",
-            model_version=FIRST_SET_WINNER_MODEL_VERSION,
+            model_version=_slip_model_version("first_set_winner", FIRST_SET_WINNER_MODEL_VERSION),
             model_name=FIRST_SET_WINNER_MODEL_NAME,
         ),
         BettingSlipMarketModelRead(
             market="over_under_games",
             label="Over/Under",
-            model_version=OVER_UNDER_GAMES_MODEL_VERSION,
-            model_name=OVER_UNDER_GAMES_MODEL_NAME,
+            model_version=_slip_model_version("over_under_games", OVER_UNDER_GAMES_MODEL_VERSION),
+            model_name=(
+                "hist_gradient_boosting"
+                if EXTRA_V2_MODEL_VERSION in _active_versions("over_under_games")
+                else OVER_UNDER_GAMES_MODEL_NAME
+            ),
         ),
     ]
 
@@ -922,13 +964,14 @@ def _build_first_set_winner_candidate_pool(
     fixtures_by_key = {fixture.event_key: fixture for fixture in fixtures}
 
     published_by_event = list_latest_published_predictions_by_event_keys(
-        db, list(fixtures_by_key.keys()), model_versions=[FIRST_SET_WINNER_MODEL_VERSION],
+        db, list(fixtures_by_key.keys()), model_versions=list(_active_versions("first_set_winner")),
     )
     overrides = min_edge_overrides or {}
     candidates: list[CandidatePick] = []
 
     for event_key, rows in published_by_event.items():
         fixture = fixtures_by_key.get(event_key)
+        rows = _slip_rows(rows, "first_set_winner")
         if fixture is None or not rows:
             continue
         row = max(rows, key=lambda item: item.published_at)
@@ -1055,13 +1098,14 @@ def _build_over_under_candidate_pool(
     fixtures_by_key = {fixture.event_key: fixture for fixture in fixtures}
 
     published_by_event = list_latest_published_predictions_by_event_keys(
-        db, list(fixtures_by_key.keys()), model_versions=[OVER_UNDER_GAMES_MODEL_VERSION],
+        db, list(fixtures_by_key.keys()), model_versions=list(_active_versions("over_under_games")),
     )
     overrides = min_edge_overrides or {}
     candidates: list[CandidatePick] = []
 
     for event_key, rows in published_by_event.items():
         fixture = fixtures_by_key.get(event_key)
+        rows = _slip_rows(rows, "over_under_games", line=SLIP_OVER_UNDER_LINE)
         if fixture is None or not rows:
             continue
         row = max(rows, key=lambda item: item.published_at)

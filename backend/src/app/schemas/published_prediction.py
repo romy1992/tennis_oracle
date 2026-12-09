@@ -15,7 +15,13 @@ PublicationSource = Literal[
 ]
 
 InitialStatus = Literal["published", "draft"]
-PredictionMarket = Literal["match_winner", "first_set_winner", "over_under_games"]
+PredictionMarket = Literal[
+    "match_winner",
+    "first_set_winner",
+    "over_under_games",
+    "number_of_sets",
+    "handicap_games",
+]
 ValueDecision = Literal["PLAY", "BORDERLINE", "NO BET"]
 
 

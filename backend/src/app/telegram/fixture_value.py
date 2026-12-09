@@ -196,7 +196,15 @@ def expand_fixtures_by_market(
         if match_row.get("prediction") or not item.get("extra_markets"):
             market_rows.append(match_row)
 
-        extras = list(item.get("extra_markets") or [])
+        # Il bot mostra solo i mercati storici (1 set, O/U 20.5): numero di set,
+        # handicap e le altre linee O/U sono letti dall'API ma non espansi qui.
+        extras = [
+            extra
+            for extra in (item.get("extra_markets") or [])
+            if isinstance(extra, dict)
+            and extra.get("market") in MARKET_ROW_ORDER
+            and (extra.get("market") != "over_under_games" or extra.get("line") in (None, 20.5))
+        ]
         extras_sorted = sorted(
             extras,
             key=lambda entry: order_index.get(str(entry.get("market") or ""), 99),

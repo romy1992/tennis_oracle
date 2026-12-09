@@ -22,9 +22,11 @@ from backend.src.app.ml.model_versioning import (
     ModelVersion,
 )
 from backend.src.app.ml.prediction.extra_markets_predictor import (
+    EXTRA_V2_MODEL_VERSION,
     FIRST_SET_WINNER_ARCHIVED_VERSION,
     FIRST_SET_WINNER_MODEL_VERSION,
     OVER_UNDER_GAMES_MODEL_VERSION,
+    is_active_extra_market_row,
 )
 from backend.src.app.ml.prediction.data_sufficiency import assess_data_sufficiency
 from backend.src.app.ml.prediction.predictor import serving_unavailable_feature_columns
@@ -49,6 +51,7 @@ from backend.src.app.services.match_lifecycle import (
 )
 from backend.src.app.services.published_predictions import (
     list_latest_published_predictions_by_event_keys,
+    selection_market_line,
 )
 
 FixturePredictionStatus = Literal["upcoming", "played", "all"]
@@ -74,7 +77,11 @@ EXTRA_MARKET_VERSIONS: tuple[str, ...] = (
     FIRST_SET_WINNER_ARCHIVED_VERSION,
     FIRST_SET_WINNER_MODEL_VERSION,
     OVER_UNDER_GAMES_MODEL_VERSION,
+    EXTRA_V2_MODEL_VERSION,
 )
+
+# Ordine di presentazione dei mercati extra nelle liste (poi per linea).
+_EXTRA_MARKET_ORDER = ("first_set_winner", "over_under_games", "number_of_sets", "handicap_games")
 
 
 def _extra_market_key(row) -> str:
@@ -94,16 +101,29 @@ def _extra_markets_by_event_key(
     )
     result: dict[int, list[ExtraMarketPredictionRead]] = {}
     for event_key, rows in grouped.items():
-        latest_by_market: dict[str, object] = {}
+        # Una riga per (mercato, linea): la piu' recente tra le versioni attive
+        # (il modello disattivato da un rollback non compare).
+        latest: dict[tuple[str, float | None], object] = {}
         for row in rows:
             market = _extra_market_key(row)
-            current = latest_by_market.get(market)
+            if not is_active_extra_market_row(market, row.model_version):
+                continue
+            key = (market, selection_market_line(row.selection))
+            current = latest.get(key)
             row_order = (row.published_at, int(row.id or 0))
             if current is None or row_order > (current.published_at, int(current.id or 0)):
-                latest_by_market[market] = row
-        result[event_key] = [
+                latest[key] = row
+        ordered = sorted(
+            latest.items(),
+            key=lambda item: (
+                _EXTRA_MARKET_ORDER.index(item[0][0]) if item[0][0] in _EXTRA_MARKET_ORDER else 99,
+                item[0][1] if item[0][1] is not None else 0.0,
+            ),
+        )
+        entries = [
             ExtraMarketPredictionRead(
                 market=market,
+                line=line,
                 model_version=row.model_version,
                 model_name=row.model_name,
                 selection=row.selection,
@@ -113,8 +133,10 @@ def _extra_markets_by_event_key(
                 edge=row.edge,
                 published_at=row.published_at,
             )
-            for market, row in latest_by_market.items()
+            for (market, line), row in ordered
         ]
+        if entries:
+            result[event_key] = entries
     return result
 
 

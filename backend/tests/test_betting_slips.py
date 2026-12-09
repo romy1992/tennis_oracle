@@ -482,13 +482,15 @@ class BettingSlipsServiceTest(unittest.TestCase):
                 },
                 {
                     "match_winner": ("v2", "random_forest"),
+                    # Default: modelli extra_v2 (rollback: *_MODEL=legacy riporta
+                    # first_set_winner_v2 / over_under_games_v1).
                     "first_set_winner": (
-                        "first_set_winner_v2",
+                        "extra_v2",
                         "logistic_regression",
                     ),
                     "over_under_games": (
-                        "over_under_games_v1",
-                        "random_forest",
+                        "extra_v2",
+                        "hist_gradient_boosting",
                     ),
                 },
             )
