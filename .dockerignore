@@ -60,6 +60,10 @@ backups
 !backend/data/models/first_set_winner_v2/logistic_regression.pkl
 !backend/data/models/over_under_games_v1/
 !backend/data/models/over_under_games_v1/random_forest.pkl
+# Mercati extra v2 (primo set, O/U game, numero di set, handicap game): solo le due
+# varianti che il serving carica (features_S senza quote, odds_compact_O con quote).
+!backend/data/models/extra_v2/*__features_S.pkl
+!backend/data/models/extra_v2/*__odds_compact_O.pkl
 
 # Single compressed dataset required by the active Dev walk-forward markets.
 !backend/data/processed/

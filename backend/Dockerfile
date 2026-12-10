@@ -56,11 +56,14 @@ COPY backend/scripts backend/scripts
 COPY backend/properties/config.env.example backend/properties/config.env.example
 
 # Railway does not mount the local models directory. Keep this allowlist
-# intentionally narrow: these are the three artifacts used by the active
-# Match Winner, First Set Winner, and Over/Under serving pipelines.
+# intentionally narrow: these are the artifacts used by the active Match Winner,
+# First Set Winner and Over/Under serving pipelines, plus the extra-markets v2
+# models (only the two variants the serving loads).
 COPY backend/data/models/v4/voting_ensemble.pkl backend/data/models/v4/voting_ensemble.pkl
 COPY backend/data/models/first_set_winner_v2/logistic_regression.pkl backend/data/models/first_set_winner_v2/logistic_regression.pkl
 COPY backend/data/models/over_under_games_v1/random_forest.pkl backend/data/models/over_under_games_v1/random_forest.pkl
+COPY backend/data/models/extra_v2/*__features_S.pkl backend/data/models/extra_v2/
+COPY backend/data/models/extra_v2/*__odds_compact_O.pkl backend/data/models/extra_v2/
 
 # Compressed active v3 feature dataset used by Railway Dev walk-forward.
 # Historical datasets remain excluded from the image.

@@ -70,6 +70,40 @@ class TestBackendDockerfile:
         assert (REPO_ROOT / WALK_FORWARD_DATASET).stat().st_size > 0
 
 
+def _dockerfile_copies(rel: str) -> bool:
+    """True se una riga COPY del Dockerfile backend (anche con *) porta il file nell'immagine."""
+    from fnmatch import fnmatch
+
+    for line in _read("backend/Dockerfile").splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[0] == "COPY" and not parts[1].startswith("--"):
+            if any(fnmatch(rel, src) or rel.startswith(src.rstrip("/") + "/") for src in parts[1:-1]):
+                return True
+    return False
+
+
+class TestExtraMarketsV2ModelsInImage:
+    """I modelli v2 mancavano dall'immagine: il serving cadeva in silenzio sui modelli
+    precedenti e numero di set / handicap game non venivano mai pubblicati."""
+
+    def test_every_model_the_serving_can_load_is_shipped(self):
+        from backend.src.app.ml.prediction import extra_markets_v2_predictor as v2
+
+        markets = [v2.FIRST_SET_MARKET, v2.NUMBER_OF_SETS_MARKET]
+        markets += [f"over_under_games_{str(line).replace('.', '_')}" for line in v2.OVER_UNDER_LINES]
+        markets += [f"handicap_p1_{v2.line_tag(line)}" for line in v2.HANDICAP_LINES]
+        for market in markets:
+            for variant in {v2.variant_for(market, True), v2.variant_for(market, False), v2.VARIANT_WITH_ODDS}:
+                rel = f"backend/data/models/{v2.EXTRA_V2_MODEL_VERSION}/{market}__{variant}.pkl"
+                assert (REPO_ROOT / rel).is_file(), rel
+                assert _dockerfile_copies(rel), f"{rel} non copiato nell'immagine"
+
+    def test_unused_variants_stay_out_of_the_image(self):
+        assert not _dockerfile_copies("backend/data/models/extra_v2/number_of_sets__features_odds_O.pkl")
+        assert not _dockerfile_copies("backend/data/models/extra_v2/metrics.json")
+        assert not _dockerfile_copies("backend/data/models/v3/model.pkl")
+
+
 class TestFrontendDockerfile:
     def test_is_multistage_nginx(self):
         text = _read("frontend/Dockerfile")
