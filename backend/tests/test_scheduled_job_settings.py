@@ -75,6 +75,7 @@ def test_list_scheduled_jobs_uses_environment_defaults(client, auth_headers):
         "closing_odds_capture",
         "ops_checks",
         "db_backup",
+        "ml_retrain",
     ]
     daily = payload["items"][0]
     assert daily["enabled"] is True

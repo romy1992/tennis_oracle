@@ -104,18 +104,18 @@ def config_from_settings(
 def resolve_versions(overrides: CalibrationTriggerRequest | None = None) -> tuple[str, ...]:
     """Default: every active market; archived match-winner remains opt-in."""
     from backend.src.app.ml.training.walk_forward_markets import (
-        ACTIVE_WALK_FORWARD_MARKET_VERSIONS,
-        ALL_WALK_FORWARD_VERSIONS,
+        ACTIVE_CALIBRATION_VERSIONS,
+        ALL_CALIBRATION_VERSIONS,
     )
 
     if overrides and overrides.versions:
         unknown = [
-            item for item in overrides.versions if item not in ALL_WALK_FORWARD_VERSIONS
+            item for item in overrides.versions if item not in ALL_CALIBRATION_VERSIONS
         ]
         if unknown:
             raise ValueError(f"Versioni calibrazione sconosciute: {unknown}")
         return tuple(overrides.versions)
-    return ACTIVE_WALK_FORWARD_MARKET_VERSIONS
+    return ACTIVE_CALIBRATION_VERSIONS
 
 
 def result_to_read(result: CalibrationResult) -> CalibrationResultRead:

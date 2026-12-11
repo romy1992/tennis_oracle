@@ -33,6 +33,9 @@ WEEKLY_BETA_JOB_KEY = "weekly_beta_report"
 CLOSING_ODDS_JOB_KEY = "closing_odds_capture"
 OPS_CHECKS_JOB_KEY = "ops_checks"
 DB_BACKUP_JOB_KEY = "db_backup"
+ML_RETRAIN_JOB_KEY = "ml_retrain"
+# «Esegui ora»: il worker lo vede al giro successivo e lo avvia anche se il job e' disattivato.
+RUN_REQUESTED_STATUS = "requested"
 
 AUXILIARY_JOB_KEYS: tuple[str, ...] = (
     TELEGRAM_JOB_KEY,
@@ -40,6 +43,7 @@ AUXILIARY_JOB_KEYS: tuple[str, ...] = (
     CLOSING_ODDS_JOB_KEY,
     OPS_CHECKS_JOB_KEY,
     DB_BACKUP_JOB_KEY,
+    ML_RETRAIN_JOB_KEY,
 )
 
 RUNNING_STALE_AFTER = timedelta(hours=6)
@@ -200,6 +204,20 @@ JOB_CATALOG: tuple[JobDefinition, ...] = (
         default_clock_time="03:30",
         enabled_setting=None,
     ),
+    JobDefinition(
+        key=ML_RETRAIN_JOB_KEY,
+        label="Retrain modelli ML",
+        description=(
+            "Ricostruisce il dataset dal DB, riaddestra vincitore match (v4) e mercati extra, salva i modelli "
+            "nel bucket e promuove solo chi passa il gate. Gira in un processo separato del worker."
+        ),
+        badge="ML",
+        worker="report_scheduler",
+        schedule_kind="weekly_clock",
+        default_clock_time="04:30",
+        default_weekday=0,
+        enabled_setting="ml_retrain_enabled",
+    ),
 )
 
 
@@ -329,6 +347,7 @@ def to_scheduled_job_read(
         last_run_status=overlay.last_run_status,
         updated_at=overlay.updated_at,
         updated_by=overlay.updated_by,
+        can_run_now=definition.key in AUXILIARY_JOB_KEYS,
     )
 
 
@@ -478,6 +497,24 @@ def ensure_setting_row(
     return row if isinstance(row, ScheduledJobSetting) else None
 
 
+def request_job_run(db: Session, settings: Settings, job_key: str, *, requested_by: str) -> ScheduledJobRead:
+    """«Esegui ora»: segna la richiesta; il worker report-scheduler la esegue al prossimo giro."""
+    definition = get_job_definition(job_key)
+    if job_key not in AUXILIARY_JOB_KEYS:
+        raise ScheduledJobSettingsError("Questo job non si puo' avviare a mano.", status_code=400)
+    row = ensure_setting_row(db, settings, job_key)
+    if row is None:
+        raise ScheduledJobSettingsError("Database non disponibile.", status_code=503)
+    overlay = get_effective_schedule(db, settings, job_key)
+    if _is_currently_running(overlay, _utc_now_naive()):
+        raise ScheduledJobSettingsError("Il job e' gia' in esecuzione.", status_code=409)
+    row.last_run_status = RUN_REQUESTED_STATUS
+    row.updated_at = _utc_now_naive()
+    row.updated_by = requested_by
+    db.flush()
+    return to_scheduled_job_read(definition, get_effective_schedule(db, settings, job_key))
+
+
 def mark_job_run(
     db: Session,
     settings: Settings,
@@ -546,7 +583,7 @@ def _clock_due(overlay: EffectiveSchedule, local_now: datetime, tz: ZoneInfo) ->
     return not _already_ran_on_local_date(overlay, local_now.date(), tz)
 
 
-def execute_scheduled_job(db: Session, settings: Settings, job_key: str) -> str:
+def execute_scheduled_job(db: Session, settings: Settings, job_key: str, *, wait: bool = False) -> str:
     if job_key == TELEGRAM_JOB_KEY:
         from backend.src.app.services.telegram_notifications import (
             run_daily_telegram_notifications,
@@ -622,11 +659,28 @@ def execute_scheduled_job(db: Session, settings: Settings, job_key: str) -> str:
         if not result.ok:
             raise RuntimeError(result.message)
         return "completed_with_errors" if result.warnings else "completed"
+    if job_key == ML_RETRAIN_JOB_KEY:
+        # Processo separato (memoria liberata alla fine). Worker sempre acceso: parte in background e lo
+        # stato finale lo scrive il figlio. Worker cron (``--run due``, su Railway): il container si chiude a
+        # fine giro, quindi si aspetta la fine qui e lo stato lo scrive il chiamante.
+        import subprocess
+        import sys
+
+        command = [sys.executable, "-m", "backend.src.jobs.run_ml_retrain"]
+        if not wait:
+            subprocess.Popen(command, start_new_session=True)  # comando fisso, nessun input utente
+            return "running"
+        returncode = subprocess.run([*command, "--no-job-status"], check=False).returncode
+        if returncode == 1:
+            raise RuntimeError("Retrain modelli ML fallito: vedi il log del job.")
+        return "completed_with_errors" if returncode == 2 else "completed"
     raise ScheduledJobSettingsError(f"Job non eseguibile dallo scheduler: {job_key}")
 
 
-def run_auxiliary_jobs(now: datetime | None = None) -> list[tuple[str, str]]:
-    """Run due auxiliary jobs owned by the report-scheduler worker."""
+def run_auxiliary_jobs(now: datetime | None = None, *, wait: bool = False) -> list[tuple[str, str]]:
+    """Run due auxiliary jobs owned by the report-scheduler worker.
+
+    ``wait``: esecuzione one-shot (cron): i job lunghi finiscono prima che il processo esca."""
 
     settings = get_settings()
     tz = ZoneInfo(settings.scheduled_reports_timezone)
@@ -640,13 +694,16 @@ def run_auxiliary_jobs(now: datetime | None = None) -> list[tuple[str, str]]:
         try:
             with SessionLocal() as db:
                 overlay = get_effective_schedule(db, settings, job_key)
-                if not overlay.enabled:
+                requested = overlay.last_run_status == RUN_REQUESTED_STATUS
+                if not overlay.enabled and not requested:
                     continue
                 if _is_currently_running(overlay, utc_now):
                     continue
                 definition = get_job_definition(job_key)
                 due = False
-                if definition.schedule_kind == "interval":
+                if requested:
+                    due = True
+                elif definition.schedule_kind == "interval":
                     due = _interval_due(overlay, utc_now)
                 else:
                     due = _clock_due(overlay, local_now, tz)
@@ -654,7 +711,11 @@ def run_auxiliary_jobs(now: datetime | None = None) -> list[tuple[str, str]]:
                     continue
                 mark_job_run(db, settings, job_key, "running", when=utc_now)
                 try:
-                    status = execute_scheduled_job(db, settings, job_key)
+                    status = (
+                        execute_scheduled_job(db, settings, job_key, wait=True)
+                        if wait
+                        else execute_scheduled_job(db, settings, job_key)
+                    )
                 except Exception:
                     logger.exception("scheduled auxiliary job failed job=%s", job_key)
                     mark_job_run(db, settings, job_key, "failed", when=utc_now)

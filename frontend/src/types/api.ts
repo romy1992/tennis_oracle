@@ -2276,6 +2276,8 @@ export type ScheduledJob = {
   last_run_status: string | null;
   updated_at: string | null;
   updated_by: string | null;
+  /** Job avviabile a mano con «Esegui ora». */
+  can_run_now?: boolean;
 };
 
 export type ScheduledJobListResponse = {

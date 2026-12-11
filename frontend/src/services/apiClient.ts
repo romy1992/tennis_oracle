@@ -252,6 +252,8 @@ export const apiClient = {
       `/api/settings/scheduled-jobs/${encodeURIComponent(jobKey)}`,
       payload
     ),
+  runScheduledJob: (jobKey: string) =>
+    post<ScheduledJob>(`/api/settings/scheduled-jobs/${encodeURIComponent(jobKey)}/run`),
   createPaymentCheckout: (payload: PaymentCheckoutRequest) =>
     post<PaymentCheckoutResponse>("/api/payments/checkout", payload),
   getSubscriptionsDashboardSummary: (params: { months?: number } = {}) =>

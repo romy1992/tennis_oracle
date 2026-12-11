@@ -589,29 +589,28 @@ def _alias_numpy_pickle_modules() -> bool:
     return True
 
 
-@lru_cache(maxsize=4)
 def _load_model_artifact(model_version: ModelVersion, model_name: str) -> dict[str, Any]:
-    model_path = MODEL_VERSIONS[model_version].models_dir / f"{model_name}.pkl"
-    if not model_path.exists():
-        raise FileNotFoundError(f"Model not found: {model_path}")
-    with model_path.open("rb") as handle:
-        try:
-            artifact = pickle.load(handle)
-            _patch_artifact_for_runtime_compat(artifact)
-            return artifact
-        except ModuleNotFoundError as exc:
-            if not (exc.name or "").startswith("numpy._core"):
-                raise
-            if not _alias_numpy_pickle_modules():
-                raise
-            logger.warning(
-                "Recovered model loading by aliasing NumPy internals (%s).",
-                exc.name,
-            )
-            handle.seek(0)
-            artifact = pickle.load(handle)
-            _patch_artifact_for_runtime_compat(artifact)
-            return artifact
+    """Modello servito: quello in produzione nel registro (file nel bucket, impronta verificata), altrimenti
+    il file nell'immagine. La run servita fa parte della chiave di cache: una promozione si vede entro 60 s."""
+    from backend.src.app.ml import model_store
+
+    run_id = model_store.served_run_id(model_store.artifact_id(model_version, model_name))
+    return _load_model_artifact_cached(model_version, model_name, run_id)
+
+
+@lru_cache(maxsize=4)
+def _load_model_artifact_cached(model_version: ModelVersion, model_name: str, run_id: str | None) -> dict[str, Any]:
+    from backend.src.app.ml import model_store
+
+    data = model_store.production_bytes(model_store.artifact_id(model_version, model_name)) if run_id else None
+    if data is None:
+        model_path = MODEL_VERSIONS[model_version].models_dir / f"{model_name}.pkl"
+        if not model_path.exists():
+            raise FileNotFoundError(f"Model not found: {model_path}")
+        data = model_path.read_bytes()
+    artifact = model_store.unpickle_bytes(data, _alias_numpy_pickle_modules)
+    _patch_artifact_for_runtime_compat(artifact)
+    return artifact
 
 
 def predict_fixture(
@@ -790,5 +789,15 @@ def predict_upcoming_fixtures(
 
 
 def clear_model_cache() -> None:
-    _load_model_artifact.cache_clear()
+    """Svuota TUTTE le cache dei modelli (vincitore match, calibratori, mercati extra, feature usate):
+    dopo un cambio modello il giro successivo li rilegge tutti, mai un misto di versioni vecchie e nuove."""
+    _load_model_artifact_cached.cache_clear()
     _load_calibrator.cache_clear()
+    _trained_feature_columns.cache_clear()
+    # Import qui: extra_markets_predictor importa questo modulo.
+    from backend.src.app.ml import model_store
+    from backend.src.app.ml.prediction.extra_markets_predictor import clear_extra_markets_model_cache
+
+    model_store.clear_production_cache()
+
+    clear_extra_markets_model_cache()

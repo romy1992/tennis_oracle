@@ -612,11 +612,12 @@ class CalibrationArtifactResilienceTest(unittest.TestCase):
 class ResolveVersionsDefaultTests(unittest.TestCase):
     def test_service_default_is_every_active_market(self) -> None:
         from backend.src.app.ml.training.walk_forward_markets import (
-            ACTIVE_WALK_FORWARD_MARKET_VERSIONS,
+            ACTIVE_CALIBRATION_VERSIONS,
         )
         from backend.src.app.services.calibration import resolve_versions
 
-        self.assertEqual(resolve_versions(None), ACTIVE_WALK_FORWARD_MARKET_VERSIONS)
+        # extra_v2 (piu' mercati in una voce) va nel walk-forward ma non ha un calibratore unico.
+        self.assertEqual(resolve_versions(None), ACTIVE_CALIBRATION_VERSIONS)
         self.assertEqual(
             set(resolve_versions(None)),
             {"v4", "first_set_winner_v2", "over_under_games_v1"},

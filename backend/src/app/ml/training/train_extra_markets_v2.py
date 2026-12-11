@@ -171,13 +171,16 @@ def base_feature_columns(dataframe: pd.DataFrame) -> list[str]:
     return [*columns, *[c for c in DERIVED_FEATURES if c in dataframe.columns]]
 
 
-def load_frames(csv_path: str | Path) -> dict[str, pd.DataFrame]:
-    """Carica il CSV e prepara i dataset ``S`` (best-of-3), ``O`` (S con quote), ``B5``."""
+def load_frames(csv_path: str | Path, *, score_column: str = "atp_score") -> dict[str, pd.DataFrame]:
+    """Carica il CSV e prepara i dataset ``S`` (best-of-3), ``O`` (S con quote), ``B5``.
+
+    ``score_column``: ``atp_score`` (storico Sackmann) o ``db_score`` (stesso formato, dai punteggi set per set
+    del DB, vedi ``production_retrain``)."""
     raw = pd.read_csv(csv_path, low_memory=False)
-    raw = raw[raw["atp_score"].notna()].copy()
+    raw = raw[raw[score_column].notna()].copy()
     raw["match_date"] = pd.to_datetime(raw["match_date"], errors="coerce")
     raw = raw[raw["match_date"] >= pd.Timestamp(MIN_DATE)]
-    scored = add_score_targets(raw)
+    scored = add_score_targets(raw, score_column=score_column)
     scored = scored[scored["score_valid"]].copy()
     scored = add_derived_features(scored)
     bo3 = scored[scored["best_of"] == 3].reset_index(drop=True)
@@ -423,10 +426,14 @@ def run(
     *,
     save_models: bool = True,
     only_markets: tuple[str, ...] | None = None,
+    score_column: str = "atp_score",
+    holdout_sink: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Valuta e salva i mercati. ``only_markets``: solo quei mercati; il loro
-    blocco viene unito al ``metrics.json`` esistente (gli altri pkl restano intatti)."""
-    frames = load_frames(csv_path)
+    blocco viene unito al ``metrics.json`` esistente (gli altri pkl restano intatti).
+
+    ``holdout_sink``: se passato, riceve split e probabilita' di holdout di ogni pkl salvato (gate di promozione)."""
+    frames = load_frames(csv_path, score_column=score_column)
     output = Path(output_dir)
     base_cols = base_feature_columns(frames["S"])
     odds_cols = [*base_cols, *ODDS_MODEL_FEATURES]
@@ -459,6 +466,10 @@ def run(
         }
     kinds = ["logistic_regression", "hist_gradient_boosting"]
     saved: list[str] = []
+    if holdout_sink is not None:
+        holdout_sink["splits"] = splits
+        holdout_sink["frames"] = frames
+        holdout_sink.setdefault("artifacts", {})
     for spec in specs:
         entry: dict[str, Any] = {"label": spec["label"], "datasets": {}}
         results_s = evaluate_market(
@@ -510,6 +521,16 @@ def run(
                         dataset=dataset_name, metrics=results["variants"][variant],
                     )
                     saved.append(path.name)
+                    if holdout_sink is not None:
+                        holdout_sink["artifacts"][path.stem] = {
+                            "dataset": dataset_name,
+                            "market": spec["market"],
+                            "variant": variant_name,
+                            "y": results["_y_test"],
+                            "p": results["_test_probs"][variant],
+                            "metrics": results["variants"][variant],
+                            "target": spec["target"],
+                        }
         report["markets"][spec["market"]] = entry
         logger.info("Mercato %s completato", spec["market"])
 

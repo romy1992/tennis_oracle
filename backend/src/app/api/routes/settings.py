@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,7 @@ from backend.src.app.services.scheduled_job_settings import (
     ScheduledJobSettingsError,
     get_job_definition,
     list_scheduled_jobs,
+    request_job_run,
     update_scheduled_job,
 )
 from backend.src.app.services.subscription_dashboard import log_admin_action
@@ -215,6 +216,83 @@ def read_scheduled_jobs(
         raise HTTPException(
             status_code=503, detail="Database non disponibile."
         ) from exc
+
+
+@router.get("/models/training-history")
+def read_model_training_history(
+    _admin: Annotated[AdminUser, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+    market: str | None = None,
+    artifact: str | None = None,
+    source: str | None = None,
+    in_production: bool | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    with_features: bool = False,
+) -> dict:
+    """Storico addestramenti modelli: mercato, versione, in produzione, metriche, dati e feature usati."""
+    from backend.src.app.ml import model_store
+
+    try:
+        return model_store.list_history(
+            db,
+            market=market,
+            artifact=artifact,
+            source=source,
+            in_production=in_production,
+            limit=limit,
+            offset=offset,
+            with_features=with_features,
+        )
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Database non disponibile.") from exc
+
+
+@router.get("/models/production-check")
+def read_model_production_check(
+    _admin: Annotated[AdminUser, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    """Ogni modello in produzione: file nel bucket, impronta uguale a quella registrata, caricabile."""
+    from backend.src.app.ml import model_store
+
+    if not model_store.bucket_store.is_configured():
+        return {"ok": False, "checked": 0, "problems": [{"problem": "bucket non configurato"}], "items": []}
+    try:
+        return model_store.verify_production(db)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Database non disponibile.") from exc
+
+
+@router.post("/scheduled-jobs/{job_key}/run", response_model=ScheduledJobRead)
+def run_scheduled_job_now(
+    job_key: str,
+    admin: Annotated[AdminUser, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ScheduledJobRead:
+    """«Esegui ora»: il worker report-scheduler avvia il job al prossimo giro (anche se disattivato)."""
+    try:
+        definition = get_job_definition(job_key)
+        updated = request_job_run(db, settings, job_key, requested_by=admin.username)
+        log_admin_action(
+            db,
+            admin=admin,
+            action="scheduled_job_run_now",
+            target_type="scheduled_job",
+            target_id=definition.key,
+            description=f"Esegui ora: {definition.label}.",
+            context={},
+            commit=False,
+        )
+        db.commit()
+        return updated
+    except ScheduledJobSettingsError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=503, detail="Database non disponibile.") from exc
 
 
 @router.patch("/scheduled-jobs/{job_key}", response_model=ScheduledJobRead)

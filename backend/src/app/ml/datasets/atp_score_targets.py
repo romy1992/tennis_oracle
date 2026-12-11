@@ -115,13 +115,13 @@ def orient_score_to_player_1(parsed: dict[str, Any], player_1_won: int) -> dict[
     }
 
 
-def add_score_targets(dataframe: pd.DataFrame) -> pd.DataFrame:
+def add_score_targets(dataframe: pd.DataFrame, score_column: str = "atp_score") -> pd.DataFrame:
     """Aggiunge ``SCORE_COLUMNS`` al dataframe (righe non valide: ``score_valid`` False
     e target NaN). Non modifica l'input."""
     records: list[dict[str, Any]] = []
     empty = {column: None for column in SCORE_COLUMNS}
     empty["score_valid"] = False
-    for score, won in zip(dataframe["atp_score"], dataframe["target_player_1_win"]):
+    for score, won in zip(dataframe[score_column], dataframe["target_player_1_win"]):
         parsed = parse_atp_score(score)
         if parsed is None or pd.isna(won):
             records.append(dict(empty))

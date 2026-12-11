@@ -194,6 +194,8 @@ class TrainingResult:
     model_paths: dict[str, Path]
     metrics: dict[str, Any]
     model_version: str
+    # Holdout del modello fittato sul solo train (y, probabilita', split): serve al gate di promozione.
+    holdout: dict[str, Any] | None = None
 
 
 def allowed_feature_columns(model_version: str) -> list[str]:

@@ -12,6 +12,7 @@ from backend.src.entity.fixture import Fixture
 from backend.src.entity.feature_flag import FeatureFlag
 from backend.src.entity.global_update_run import GlobalUpdateRun, GlobalUpdateRunItem
 from backend.src.entity.match_prediction import MatchPrediction
+from backend.src.entity.model_training_run import ModelTrainingRun
 from backend.src.entity.next_fixture import NextFixture
 from backend.src.entity.pipeline_lock import PipelineLock
 from backend.src.entity.player import Player
@@ -51,6 +52,7 @@ __all__ = [
     "FeatureFlag",
     "NextFixture",
     "MatchPrediction",
+    "ModelTrainingRun",
     "PrematchOddsSnapshot",
     "PublishedPrediction",
     "BettingSlip",

@@ -12,7 +12,8 @@ const apiMocks = vi.hoisted(() => ({
   testApiTennisConnection: vi.fn(),
   updateApiTennisKey: vi.fn(),
   getScheduledJobs: vi.fn(),
-  updateScheduledJob: vi.fn()
+  updateScheduledJob: vi.fn(),
+  runScheduledJob: vi.fn()
 }));
 
 vi.mock("../auth/AuthContext", () => ({
@@ -205,5 +206,35 @@ describe("SettingsPage", () => {
     expect(apiMocks.updateScheduledJob).toHaveBeenCalledWith("daily_global_update", {
       clock_time: "07:15"
     });
+  });
+
+  it("requests a manual run with «Esegui ora»", async () => {
+    const retrainJob = {
+      ...scheduledJobsList.items[0],
+      job_key: "ml_retrain",
+      label: "Retrain modelli ML",
+      schedule_kind: "weekly_clock" as const,
+      weekday: 0,
+      clock_time: "04:30",
+      enabled: false,
+      last_run_status: null,
+      can_run_now: true
+    };
+    apiMocks.getScheduledJobs.mockResolvedValue({
+      ...scheduledJobsList,
+      items: [...scheduledJobsList.items, retrainJob]
+    });
+    apiMocks.runScheduledJob.mockResolvedValue({ ...retrainJob, last_run_status: "requested" });
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await user.click(await screen.findByRole("tab", { name: "Job automatici" }));
+
+    const buttons = await screen.findAllByRole("button", { name: "Esegui ora" });
+    expect(buttons).toHaveLength(1);
+    await user.click(buttons[0]);
+
+    expect(apiMocks.runScheduledJob).toHaveBeenCalledWith("ml_retrain");
+    expect(await screen.findByText(/Avvio richiesto: Retrain modelli ML/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Esegui ora" })).toBeDisabled();
   });
 });

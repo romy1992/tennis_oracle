@@ -885,15 +885,15 @@ def run_calibration_validation(
     db: Session | None = None,
 ) -> CalibrationRunResult:
     from backend.src.app.ml.training.walk_forward_markets import (
-        ACTIVE_WALK_FORWARD_MARKET_VERSIONS,
-        ALL_WALK_FORWARD_VERSIONS,
+        ACTIVE_CALIBRATION_VERSIONS,
+        ALL_CALIBRATION_VERSIONS,
     )
 
     config.validate()
     started = datetime.now(timezone.utc).isoformat()
-    selected_versions = versions or ACTIVE_WALK_FORWARD_MARKET_VERSIONS
+    selected_versions = versions or ACTIVE_CALIBRATION_VERSIONS
     unknown_versions = [
-        version for version in selected_versions if version not in ALL_WALK_FORWARD_VERSIONS
+        version for version in selected_versions if version not in ALL_CALIBRATION_VERSIONS
     ]
     if unknown_versions:
         raise ValueError(f"Versioni calibrazione sconosciute: {unknown_versions}")

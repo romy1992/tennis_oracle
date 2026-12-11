@@ -188,6 +188,23 @@ export function ScheduledJobsPanel() {
     }
   };
 
+  const runJobNow = async (job: ScheduledJob) => {
+    setBusyKey(job.job_key);
+    setError(null);
+    setMessage(null);
+    try {
+      const updated = await apiClient.runScheduledJob(job.job_key);
+      setJobs((current) =>
+        current.map((item) => (item.job_key === updated.job_key ? updated : item))
+      );
+      setMessage(`Avvio richiesto: ${updated.label}. Parte al prossimo giro dello scheduler.`);
+    } catch (runError) {
+      setError(errorMessage(runError));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   return (
     <section className="panel settings-jobs-panel">
       <div className="settings-jobs-header">
@@ -236,6 +253,18 @@ export function ScheduledJobsPanel() {
                     void patchJob(job, { interval_seconds: intervalSeconds })
                   }
                 />
+                {job.can_run_now ? (
+                  <button
+                    type="button"
+                    className="action-button settings-job-run"
+                    disabled={
+                      busy || job.last_run_status === "running" || job.last_run_status === "requested"
+                    }
+                    onClick={() => void runJobNow(job)}
+                  >
+                    Esegui ora
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   role="switch"

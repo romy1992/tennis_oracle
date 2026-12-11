@@ -47,6 +47,16 @@ from backend.src.app.ml.training.walk_forward import (
     WalkForwardFoldOutcome,
     prepare_temporal_dataframe,
 )
+from backend.src.app.ml.training.walk_forward_extra_v2 import (
+    TARGET_COLUMN as _EXTRA_V2_TARGET,
+)
+from backend.src.app.ml.training.walk_forward_extra_v2 import (
+    VERSION_LABEL as _EXTRA_V2_LABEL,
+)
+from backend.src.app.ml.training.walk_forward_extra_v2 import (
+    evaluate_fold_extra_v2,
+    load_extra_v2_dataframe,
+)
 
 LoadDataframe = Callable[[Session, "str | Path"], "tuple[pd.DataFrame, Path]"]
 EvaluateFold = Callable[..., list[WalkForwardFoldOutcome]]
@@ -61,6 +71,8 @@ class WalkForwardMarketSpec:
     feature_columns_extra: tuple[str, ...]
     load_dataframe: LoadDataframe
     evaluate_fold: EvaluateFold
+    # False: piu' mercati in una voce (extra_v2), niente calibratore unico.
+    calibratable: bool = True
 
 
 def _load_first_set_winner_dataframe(
@@ -121,6 +133,16 @@ EXTRA_MARKET_SPECS: dict[str, WalkForwardMarketSpec] = {
     ),
 }
 
+# Mercati extra_v2 serviti: una voce, ogni modello servito e' un "model_name" del fold.
+EXTRA_MARKET_SPECS[_EXTRA_V2_LABEL] = WalkForwardMarketSpec(
+    version_label=_EXTRA_V2_LABEL,
+    target_column=_EXTRA_V2_TARGET,
+    feature_columns_extra=(),
+    load_dataframe=load_extra_v2_dataframe,
+    evaluate_fold=evaluate_fold_extra_v2,
+    calibratable=False,
+)
+
 # Every currently "live" walk-forward target: the active match-winner
 # version(s) plus every extra market above. Default scope for a new
 # walk-forward run ("tutti i mercati attivi"), not just match-winner.
@@ -133,3 +155,10 @@ ACTIVE_WALK_FORWARD_MARKET_VERSIONS: tuple[str, ...] = tuple(
 ALL_WALK_FORWARD_VERSIONS: tuple[str, ...] = tuple(
     sorted({*MODEL_VERSIONS, *EXTRA_MARKET_SPECS})
 )
+
+_NOT_CALIBRATABLE = {key for key, spec in EXTRA_MARKET_SPECS.items() if not spec.calibratable}
+# Calibrazione: come sopra ma senza le voci multi-mercato.
+ACTIVE_CALIBRATION_VERSIONS: tuple[str, ...] = tuple(
+    v for v in ACTIVE_WALK_FORWARD_MARKET_VERSIONS if v not in _NOT_CALIBRATABLE
+)
+ALL_CALIBRATION_VERSIONS: tuple[str, ...] = tuple(v for v in ALL_WALK_FORWARD_VERSIONS if v not in _NOT_CALIBRATABLE)

@@ -238,6 +238,7 @@ class Settings(BaseSettings):
     error_tracking_webhook_url: str | None = None
     # Admin alerts (Telegram Bot API + optional webhook). Fail-open.
     ops_alerts_enabled: bool = False
+    ml_retrain_enabled: bool = False
     telegram_bot_token: str | None = None
     telegram_admin_chat_id: str | None = None
     ops_alert_webhook_url: str | None = None

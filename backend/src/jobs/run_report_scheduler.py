@@ -255,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_weekly(target_date)
     if args.run == "due":
         results = run_due()
-        aux = run_auxiliary_jobs()
+        aux = run_auxiliary_jobs(wait=True)
         codes = [code for _, code in results]
         if any(status == "failed" for _, status in aux):
             codes.append(3)

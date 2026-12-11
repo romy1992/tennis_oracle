@@ -107,6 +107,9 @@ class PublishV4ModelEndToEndTest(unittest.TestCase):
             self.assertIn("pipeline", artifact)
             self.assertIn("feature_columns", artifact)
             self.assertTrue(hasattr(artifact["pipeline"], "predict_proba"))
+            # Metriche dall'holdout, ma il modello salvato e' rifittato su tutte le righe (anche l'holdout).
+            self.assertTrue(artifact["final_fit"]["refit_on_all"])
+            self.assertEqual(artifact["final_fit"]["rows"], result.metrics["rows_total"])
 
             # Metriche nello stesso schema di baseline_v3_metrics.json.
             self.assertTrue(result.metrics_path.exists())

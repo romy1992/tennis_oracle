@@ -81,7 +81,9 @@ def publish_v4_model(
     test_size: float = DEFAULT_TEST_SIZE,
     edge_threshold: float = DEFAULT_EDGE_THRESHOLD,
     registry_path: Path | None = None,
+    refit_on_all: bool = True,
 ) -> TrainingResult:
+    from sklearn.base import clone
     from sklearn.ensemble import VotingClassifier
     from sklearn.pipeline import Pipeline
 
@@ -134,6 +136,27 @@ def publish_v4_model(
     }
     model_metrics[MODEL_NAME]["base_estimators_provenance"] = provenance
 
+    # Le metriche restano SOLO quelle dell'holdout (modello fittato sul train). Il modello che si salva e si
+    # serve viene poi rifittato su TUTTE le righe: senza, gli ultimi mesi (l'holdout) non entravano mai nel
+    # modello in produzione.
+    final_fit = {"refit_on_all": False, "rows": len(split.train), "date_max": split.train_end}
+    if refit_on_all:
+        pipeline = Pipeline(
+            steps=[
+                ("preprocessor", build_preprocessor(dataframe, feature_columns)),
+                (
+                    "model",
+                    VotingClassifier(
+                        estimators=[(name, clone(estimator)) for name, estimator in base_estimators],
+                        voting="soft",
+                        n_jobs=1,
+                    ),
+                ),
+            ]
+        )
+        pipeline.fit(dataframe[feature_columns], dataframe[TARGET_COLUMN].astype(int))
+        final_fit = {"refit_on_all": True, "rows": len(dataframe), "date_max": split.test_end}
+
     model_path = resolved_models_dir / f"{MODEL_NAME}.pkl"
     with model_path.open("wb") as model_file:
         pickle.dump(
@@ -143,6 +166,7 @@ def publish_v4_model(
                 "dataset_path": str(dataset_path),
                 "model_version": MODEL_VERSION,
                 "base_algorithms": [name for name, _ in base_estimators],
+                "final_fit": final_fit,
             },
             model_file,
         )
@@ -167,6 +191,7 @@ def publish_v4_model(
             "test_date_min": split.test_start,
             "test_date_max": split.test_end,
         },
+        "final_fit": final_fit,
         "features_used": feature_columns,
         "features_excluded": excluded_columns,
         "rank_features_note": version_paths.rank_features_note,
@@ -196,6 +221,7 @@ def publish_v4_model(
         model_paths=model_paths,
         metrics=metrics,
         model_version=MODEL_VERSION,
+        holdout={"y": y_test.to_numpy(dtype=int), "p": probabilities, "train": split.train, "test": split.test},
     )
 
 

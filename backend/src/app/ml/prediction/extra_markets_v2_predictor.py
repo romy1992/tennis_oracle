@@ -94,6 +94,18 @@ class V2Unavailable(Exception):
     """Il modello v2 non puo' produrre una probabilita' per questa partita."""
 
 
+class V2NotUseful(V2Unavailable):
+    """La variante esiste ma il suo stesso training l'ha giudicata non utile (non batte il riferimento
+    migliore, di solito la probabilita' implicita delle quote): niente previsione, e niente ripiego su un
+    modello vecchio che nessuno ha confrontato con le quote."""
+
+
+# Esiti del training (`train_extra_markets_v2.decide`) con cui una variante NON viene servita.
+# "marginale" resta servita: batte il riferimento su log loss e AUC, ma non in modo statisticamente certo.
+NON_SERVABLE_DECISIONS = frozenset({"non_utile", "dati_insufficienti"})
+NOT_USEFUL_WARNING = "variante_non_utile"
+
+
 @dataclass
 class V2Features:
     frame: pd.DataFrame  # una riga: feature pulite + derivate del training
@@ -155,8 +167,10 @@ def predict_probability(
     *,
     variant: str | None = None,
     models_dir: str | Path = MODELS_DIR,
+    only_useful: bool = True,
 ) -> tuple[float, dict[str, Any]]:
-    """Probabilita' classe 1 del pkl ``<mercato>__<variante>``. Solleva ``V2Unavailable``."""
+    """Probabilita' classe 1 del pkl ``<mercato>__<variante>``. Solleva ``V2Unavailable`` (``V2NotUseful``
+    se il training ha giudicato la variante non utile; ``only_useful=False`` solo per diagnostica/test)."""
     chosen = variant or variant_for(artifact_market, features.with_odds)
     try:
         artifact = _load_extra_model_artifact(
@@ -164,6 +178,9 @@ def predict_probability(
         )
     except FileNotFoundError as exc:
         raise V2Unavailable(str(exc)) from exc
+    decision = artifact.get("decision")
+    if only_useful and decision in NON_SERVABLE_DECISIONS:
+        raise V2NotUseful(f"{NOT_USEFUL_WARNING}:{artifact_market}__{chosen}:{decision}")
     columns: list[str] = artifact["feature_columns"]
     missing = [column for column in columns if column not in features.frame.columns]
     if missing:
@@ -390,6 +407,10 @@ def _settings() -> Any:
     return get_settings()
 
 
+def _not_useful(result: dict[str, Any]) -> bool:
+    return any(str(w).startswith(NOT_USEFUL_WARNING) for w in result.get("warnings") or [])
+
+
 def _has_odds_payload(fixture: NextFixture) -> bool:
     return bool(fixture.odds)
 
@@ -407,7 +428,7 @@ def predict_first_set_winner_active(
         features = build_v2_features(fixture, feature_builder=feature_builder)
         if features is not None:
             result = predict_first_set_winner_v2(fixture, features, models_dir=models_dir)
-            if result["probability"] is not None:
+            if result["probability"] is not None or _not_useful(result):
                 return result
     return predict_first_set_winner(fixture, feature_builder=feature_builder, models_dir=models_dir)
 
@@ -423,13 +444,12 @@ def predict_over_under_games_active(
     ):
         features = build_v2_features(fixture, feature_builder=feature_builder)
         if features is not None:
-            results = [
-                r
-                for r in predict_over_under_games_v2(fixture, features, models_dir=models_dir)
-                if r["probability"] is not None
-            ]
+            all_lines = predict_over_under_games_v2(fixture, features, models_dir=models_dir)
+            results = [r for r in all_lines if r["probability"] is not None]
             if results:
                 return results
+            if all_lines and all(_not_useful(r) for r in all_lines):
+                return []
     if not _has_odds_payload(fixture):
         return []
     return [predict_over_under_games(fixture, feature_builder=feature_builder, models_dir=models_dir)]

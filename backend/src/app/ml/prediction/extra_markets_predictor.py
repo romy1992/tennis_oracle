@@ -19,7 +19,6 @@ match winner).
 from __future__ import annotations
 
 import logging
-import pickle
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -94,32 +93,37 @@ def _alias_numpy_pickle_modules() -> bool:
     return True
 
 
-@lru_cache(maxsize=64)
 def _load_extra_model_artifact(model_dir_name: str, model_name: str, models_dir: str) -> dict[str, Any]:
-    """Stesso pattern di ``predictor._load_model_artifact`` ma con path
-    dedicato (fuori da ``MODEL_VERSIONS``/``ModelVersion``, che restano
-    riservati ai modelli match-winner ufficiali v1-v4)."""
-    model_path = Path(models_dir) / model_dir_name / f"{model_name}.pkl"
-    if not model_path.exists():
-        raise FileNotFoundError(
-            f"Modello non trovato: {model_path}. Esegui prima lo script di training finale "
-            f"dedicato (train_{model_dir_name.rsplit('_v', 1)[0]}_final_model.py)."
-        )
-    with model_path.open("rb") as handle:
-        try:
-            return pickle.load(handle)
-        except ModuleNotFoundError as exc:
-            if not (exc.name or "").startswith("numpy._core"):
-                raise
-            if not _alias_numpy_pickle_modules():
-                raise
-            logger.warning("Recovered model loading by aliasing NumPy internals (%s).", exc.name)
-            handle.seek(0)
-            return pickle.load(handle)
+    """Stesso pattern di ``predictor._load_model_artifact``: con la cartella modelli standard prima il modello
+    in produzione nel registro (bucket, impronta verificata), altrimenti il file nell'immagine."""
+    from backend.src.app.ml import model_store
+
+    run_id = None
+    if Path(models_dir) == Path(MODELS_DIR):
+        run_id = model_store.served_run_id(model_store.artifact_id(model_dir_name, model_name))
+    return _load_extra_model_artifact_cached(model_dir_name, model_name, models_dir, run_id)
+
+
+@lru_cache(maxsize=64)
+def _load_extra_model_artifact_cached(
+    model_dir_name: str, model_name: str, models_dir: str, run_id: str | None
+) -> dict[str, Any]:
+    from backend.src.app.ml import model_store
+
+    data = model_store.production_bytes(model_store.artifact_id(model_dir_name, model_name)) if run_id else None
+    if data is None:
+        model_path = Path(models_dir) / model_dir_name / f"{model_name}.pkl"
+        if not model_path.exists():
+            raise FileNotFoundError(
+                f"Modello non trovato: {model_path}. Esegui prima lo script di training finale "
+                f"dedicato (train_{model_dir_name.rsplit('_v', 1)[0]}_final_model.py)."
+            )
+        data = model_path.read_bytes()
+    return model_store.unpickle_bytes(data, _alias_numpy_pickle_modules)
 
 
 def clear_extra_markets_model_cache() -> None:
-    _load_extra_model_artifact.cache_clear()
+    _load_extra_model_artifact_cached.cache_clear()
 
 
 def _missing_required_fields(fixture: NextFixture) -> bool:
