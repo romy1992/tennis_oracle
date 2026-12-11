@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
+import math
 import os
 import pickle
 import threading
@@ -209,7 +210,7 @@ def register_run(
         accuracy=_float(metrics.get("accuracy")),
         decision=decision,
         rows=data_info.get("rows"),
-        rows_by_year=data_info.get("rows_by_year"),
+        rows_by_year=_jsonable(data_info.get("rows_by_year")),
         date_from=data_info.get("date_from"),
         date_to=data_info.get("date_to"),
         n_features=len(features) if features is not None else None,
@@ -364,17 +365,30 @@ def list_history(
 
 def _float(value: Any) -> float | None:
     try:
-        return None if value is None else float(value)
+        number = None if value is None else float(value)
     except (TypeError, ValueError):
         return None
+    return number if number is None or math.isfinite(number) else None
+
+
+def _finite(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: _finite(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_finite(item) for item in value]
+    return value
 
 
 def _jsonable(value: Any) -> Any:
+    """Valore salvabile in una colonna JSON. NaN e infinito diventano null: Postgres li rifiuta nel JSON
+    (es. il parametro `missing=nan` dei modelli a gradient boosting)."""
     if value is None:
         return None
     import json
 
-    return json.loads(json.dumps(value, default=str))
+    return _finite(json.loads(json.dumps(value, default=str)))
 
 
 def read_file_bytes(path: str | Path) -> bytes:

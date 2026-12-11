@@ -104,6 +104,18 @@ def test_register_promote_and_serve_from_bucket(db_session, bucket):
     assert check["problems"][0]["artifact"] == "extra_v2/assente"
 
 
+def test_nan_parameters_are_stored_as_null(db_session, bucket):
+    """Postgres rifiuta NaN nel JSON: il parametro `missing=nan` del gradient boosting faceva fallire il retrain."""
+    run = model_store.register_run(
+        db_session, artifact="v4/voting_ensemble", market="match_winner", model_bytes=_artifact_bytes(0.4),
+        params={"xgb": {"missing": float("nan"), "max_depth": 3}}, metrics={"log_loss": float("nan"), "f": [float("inf")]},
+    )
+    db_session.flush()
+    assert run.params == {"xgb": {"missing": None, "max_depth": 3}}
+    assert run.metrics == {"log_loss": None, "f": [None]} and run.log_loss is None
+    assert "NaN" not in __import__("json").dumps(run.params, allow_nan=False)
+
+
 def test_tampered_bucket_file_is_not_served_or_promoted(db_session, bucket):
     run = model_store.register_run(db_session, artifact="v4/voting_ensemble", market="match_winner", model_bytes=_artifact_bytes(0.4))
     model_store.promote(db_session, run.run_id, actor="test")
