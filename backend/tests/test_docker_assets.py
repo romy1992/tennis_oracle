@@ -92,6 +92,8 @@ class TestExtraMarketsV2ModelsInImage:
         markets = [v2.FIRST_SET_MARKET, v2.NUMBER_OF_SETS_MARKET]
         markets += [f"over_under_games_{str(line).replace('.', '_')}" for line in v2.OVER_UNDER_LINES]
         markets += [f"handicap_p1_{v2.line_tag(line)}" for line in v2.HANDICAP_LINES]
+        markets += [v2.TIEBREAK_MARKET]
+        markets += [f"first_set_over_games_{str(line).replace('.', '_')}" for line in v2.FIRST_SET_GAMES_LINES]
         for market in markets:
             for variant in {v2.variant_for(market, True), v2.variant_for(market, False), v2.VARIANT_WITH_ODDS}:
                 rel = f"backend/data/models/{v2.EXTRA_V2_MODEL_VERSION}/{market}__{variant}.pkl"

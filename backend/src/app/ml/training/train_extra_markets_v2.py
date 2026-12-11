@@ -79,6 +79,7 @@ MIN_DATE = "2012-01-01"  # prima di questa data Elo/ranking sono quasi tutti def
 VALIDATION_FRACTION = 0.15
 OVER_UNDER_LINES = (20.5, 21.5, 22.5)
 HANDICAP_LINES = (-4.5, -3.5, -2.5, 2.5, 3.5, 4.5)
+FIRST_SET_GAMES_LINES = (8.5, 9.5, 10.5)
 MIN_ROWS_FOR_MODEL = 2000  # sotto questa soglia di train+test: solo descrittivo
 MIN_IMPROVEMENT_LOGLOSS = 0.001
 
@@ -119,6 +120,22 @@ def market_specs() -> list[dict[str, Any]]:
                 "label": f"Over {line} game totali",
                 "line": line,
                 "target": lambda frame, line=line: over_target(frame["total_games"], line),
+            }
+        )
+    specs.append(
+        {
+            "market": "tiebreak_in_match",
+            "label": "Almeno un tie-break nel match (1 = si')",
+            "target": lambda frame: (frame["tiebreaks"] > 0).astype(int),
+        }
+    )
+    for line in FIRST_SET_GAMES_LINES:
+        specs.append(
+            {
+                "market": f"first_set_over_games_{str(line).replace('.', '_')}",
+                "label": f"Over {line} game nel 1 set",
+                "line": line,
+                "target": lambda frame, line=line: over_target(frame["first_set_games"], line),
             }
         )
     for line in HANDICAP_LINES:
@@ -400,12 +417,22 @@ def _public(result: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in result.items() if not k.startswith("_")}
 
 
-def run(csv_path: str | Path, output_dir: str | Path, *, save_models: bool = True) -> dict[str, Any]:
+def run(
+    csv_path: str | Path,
+    output_dir: str | Path,
+    *,
+    save_models: bool = True,
+    only_markets: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    """Valuta e salva i mercati. ``only_markets``: solo quei mercati; il loro
+    blocco viene unito al ``metrics.json`` esistente (gli altri pkl restano intatti)."""
     frames = load_frames(csv_path)
     output = Path(output_dir)
     base_cols = base_feature_columns(frames["S"])
     odds_cols = [*base_cols, *ODDS_MODEL_FEATURES]
-    specs = market_specs()
+    specs = [spec for spec in market_specs() if only_markets is None or spec["market"] in only_markets]
+    if only_markets is not None and not specs:
+        raise ValueError(f"nessun mercato tra {only_markets}")
     report: dict[str, Any] = {
         "model_version": MODEL_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -488,12 +515,27 @@ def run(csv_path: str | Path, output_dir: str | Path, *, save_models: bool = Tru
 
     report["best_of_5"] = evaluate_best_of_5(frames["B5"], base_cols)
     report["saved_models"] = saved
+    if save_models and only_markets is not None:
+        report = _merge_into_existing_metrics(output / "metrics.json", report)
     if save_models:
         output.mkdir(parents=True, exist_ok=True)
         (output / "metrics.json").write_text(
             json.dumps(report, indent=2, ensure_ascii=False, default=_json_default), encoding="utf-8"
         )
     return report
+
+
+def _merge_into_existing_metrics(path: Path, partial: dict[str, Any]) -> dict[str, Any]:
+    """Aggiorna nel metrics.json esistente solo i mercati appena addestrati."""
+    if not path.exists():
+        return partial
+    merged = json.loads(path.read_text(encoding="utf-8"))
+    merged.setdefault("markets", {}).update(partial["markets"])
+    merged["saved_models"] = sorted({*merged.get("saved_models", []), *partial["saved_models"]})
+    merged.setdefault("partial_updates", []).append(
+        {"generated_at": partial["generated_at"], "markets": sorted(partial["markets"])}
+    )
+    return merged
 
 
 def evaluate_best_of_5(frame: pd.DataFrame, columns: list[str]) -> dict[str, Any]:
@@ -525,9 +567,14 @@ def main() -> None:
     parser.add_argument("--csv", default=str(DEFAULT_CSV))
     parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR))
     parser.add_argument("--no-save", action="store_true", help="Solo valutazione, nessun file scritto.")
+    parser.add_argument(
+        "--markets", nargs="+", default=None,
+        help="Solo questi mercati (es. tiebreak_in_match): metriche unite al metrics.json esistente.",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    report = run(args.csv, args.output_dir, save_models=not args.no_save)
+    only = tuple(args.markets) if args.markets else None
+    report = run(args.csv, args.output_dir, save_models=not args.no_save, only_markets=only)
     print(f"Mercati valutati: {len(report['markets'])}; modelli salvati: {len(report['saved_models'])}")
 
 

@@ -64,6 +64,8 @@ backups
 # varianti che il serving carica (features_S senza quote, odds_compact_O con quote).
 !backend/data/models/extra_v2/*__features_S.pkl
 !backend/data/models/extra_v2/*__odds_compact_O.pkl
+# Tie-break con quote: variante features_odds_O.
+!backend/data/models/extra_v2/tiebreak_in_match__features_odds_O.pkl
 
 # Single compressed dataset required by the active Dev walk-forward markets.
 !backend/data/processed/

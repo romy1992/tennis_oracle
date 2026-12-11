@@ -8,6 +8,9 @@ Mercati serviti da ``MODELS_DIR/extra_v2``:
   probabilita' >= 0.5 (come gli altri mercati extra).
 * ``over_under_games``: linee 20.5 / 21.5 / 22.5 (sostituisce over_under_games_v1).
 * ``first_set_winner``: con le quote del vincente usa ``odds_compact_O``.
+* ``tiebreak_in_match`` (nuovo): almeno un tie-break nel match ("Tie-break Yes/No");
+  con le quote usa ``features_odds_O`` (migliore in metrics.json).
+* ``first_set_games`` (nuovo): Over/Under 8.5 / 9.5 / 10.5 game nel 1 set.
 
 Per ogni partita si sceglie la variante: ``odds_compact_O`` se esistono quote
 valide del vincente pre-match (stesso filtro del training,
@@ -54,6 +57,7 @@ from backend.src.app.ml.prediction.extra_markets_predictor import (
 from backend.src.app.ml.prediction.predictor import PreMatchFeatureBuilder, _clean_features
 from backend.src.app.ml.training.train_baseline import filter_rows_with_valid_odds
 from backend.src.app.ml.training.train_extra_markets_v2 import (
+    FIRST_SET_GAMES_LINES,
     HANDICAP_LINES,
     MODEL_VERSION as TRAINING_MODEL_VERSION,
     OVER_UNDER_LINES,
@@ -70,13 +74,18 @@ NUMBER_OF_SETS_MARKET = "number_of_sets"
 HANDICAP_MARKET = "handicap_games"
 OVER_UNDER_MARKET = "over_under_games"
 FIRST_SET_MARKET = "first_set_winner"
+TIEBREAK_MARKET = "tiebreak_in_match"
+FIRST_SET_GAMES_MARKET = "first_set_games"
 # Linea storicamente servita (e unica usata da schedine / "official play").
 OFFICIAL_OVER_UNDER_LINE = 20.5
 
 VARIANT_WITH_ODDS = "odds_compact_O"
 VARIANT_NO_ODDS = "features_S"
 # Mercati per cui, anche con le quote, la variante migliore (metrics.json) e' un'altra.
-VARIANT_WITH_ODDS_OVERRIDES: dict[str, str] = {NUMBER_OF_SETS_MARKET: VARIANT_NO_ODDS}
+VARIANT_WITH_ODDS_OVERRIDES: dict[str, str] = {
+    NUMBER_OF_SETS_MARKET: VARIANT_NO_ODDS,
+    TIEBREAK_MARKET: "features_odds_O",
+}
 
 _GRAND_SLAM_NAMES = ("australian open", "french open", "roland garros", "wimbledon", "us open", "u.s. open")
 
@@ -238,6 +247,54 @@ def predict_handicap_games_v2(
     return results
 
 
+def predict_tiebreak_v2(
+    fixture: NextFixture, features: V2Features, *, models_dir: str | Path = MODELS_DIR
+) -> dict[str, Any]:
+    """Almeno un tie-break (set chiuso 7-6) nel match: "Tie-break Yes" / "Tie-break No"."""
+    result = _base_result(fixture, TIEBREAK_MARKET, features, prob_tiebreak=None)
+    try:
+        prob_yes, artifact = predict_probability(features, TIEBREAK_MARKET, models_dir=models_dir)
+    except V2Unavailable as exc:
+        result["warnings"].append(str(exc))
+        return result
+    yes_selected, probability = _side(prob_yes)
+    result.update(
+        model_name=_model_name(artifact),
+        prob_tiebreak=prob_yes,
+        selection="Tie-break Yes" if yes_selected else "Tie-break No",
+        probability=probability,
+        confidence=probability,
+    )
+    return result
+
+
+def predict_first_set_games_v2(
+    fixture: NextFixture, features: V2Features, *, models_dir: str | Path = MODELS_DIR
+) -> list[dict[str, Any]]:
+    """Over/Under game del 1 set, una riga per linea (8.5 / 9.5 / 10.5)."""
+    results: list[dict[str, Any]] = []
+    for line in FIRST_SET_GAMES_LINES:
+        result = _base_result(fixture, FIRST_SET_GAMES_MARKET, features, line=line, prob_over=None)
+        try:
+            prob_over, artifact = predict_probability(
+                features, f"first_set_over_games_{str(line).replace('.', '_')}", models_dir=models_dir
+            )
+        except V2Unavailable as exc:
+            result["warnings"].append(str(exc))
+            results.append(result)
+            continue
+        is_over, probability = _side(prob_over)
+        result.update(
+            model_name=_model_name(artifact),
+            prob_over=prob_over,
+            selection=f"Over {line}" if is_over else f"Under {line}",
+            probability=probability,
+            confidence=probability,
+        )
+        results.append(result)
+    return results
+
+
 def predict_over_under_games_v2(
     fixture: NextFixture, features: V2Features, *, models_dir: str | Path = MODELS_DIR
 ) -> list[dict[str, Any]]:
@@ -381,7 +438,7 @@ def predict_over_under_games_active(
 def predict_new_extra_markets(
     fixture: NextFixture, *, feature_builder: PreMatchFeatureBuilder, models_dir: str | Path = MODELS_DIR
 ) -> list[dict[str, Any]]:
-    """Numero di set + 6 linee di handicap game (mercati nuovi, best-of-3)."""
+    """Numero di set, 6 linee di handicap game, tie-break e game del 1 set (mercati nuovi, best-of-3)."""
     if not bool(getattr(_settings(), "extra_markets_v2_enabled", True)):
         return []
     if _missing_required_fields(fixture) or is_best_of_five_fixture(fixture):
@@ -392,5 +449,7 @@ def predict_new_extra_markets(
     results = [
         predict_number_of_sets_v2(fixture, features, models_dir=models_dir),
         *predict_handicap_games_v2(fixture, features, models_dir=models_dir),
+        predict_tiebreak_v2(fixture, features, models_dir=models_dir),
+        *predict_first_set_games_v2(fixture, features, models_dir=models_dir),
     ]
     return [r for r in results if r["probability"] is not None]

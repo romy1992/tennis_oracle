@@ -530,6 +530,54 @@ def test_retirement_after_valid_first_set_settles_first_set_but_voids_total_game
     assert by_id[total_games_tip.id].outcome == "void"
 
 
+def test_tiebreak_and_first_set_games_settled_from_set_scores(db_session):
+    """Tie-break: almeno un set 7-6 nel match; game del 1 set: 6-4 = 10 game."""
+    event_key = 9311
+    event_day = date(2026, 6, 10)
+    _future_fixture(db_session, event_key=event_key)
+
+    def _tip(market: str, selection: str):
+        return publish_prediction(
+            db_session,
+            PublishedPredictionCreate(
+                event_key=event_key,
+                market=market,
+                selection=selection,
+                model_version="extra_v2",
+                model_name="hist_gradient_boosting",
+                probability=0.62,
+                publication_source="system",
+                event_date=event_day,
+                player_1_name="Alice",
+                player_2_name="Bob",
+            ),
+        )
+
+    tiebreak_no = _tip("tiebreak_in_match", "Tie-break No")
+    over_9_5 = _tip("first_set_games", "Over 9.5")
+    over_10_5 = _tip("first_set_games", "Over 10.5")
+    db_session.delete(
+        db_session.scalar(select(NextFixture).where(NextFixture.event_key == event_key))
+    )
+    db_session.commit()
+    _completed_fixture(
+        db_session,
+        event_key=event_key,
+        winner="First Player",
+        event_day=event_day,
+        scores=[
+            {"score_first": "6", "score_second": "4", "score_set": "1"},
+            {"score_first": "6.5", "score_second": "7.7", "score_set": "2"},
+            {"score_first": "6", "score_second": "3", "score_set": "3"},
+        ],
+    )
+
+    by_id = {item.id: item for item in list_settled_published_tips(db_session)}
+    assert by_id[tiebreak_no.id].outcome == "lost"
+    assert by_id[over_9_5.id].outcome == "won"
+    assert by_id[over_10_5.id].outcome == "lost"
+
+
 def test_first_set_without_odds_keeps_outcome_but_excludes_financials(db_session):
     """Generator-style first-set tips have no real quote: their sporting
     outcome counts for hit rate, but stake/profit/ROI must stay unavailable."""

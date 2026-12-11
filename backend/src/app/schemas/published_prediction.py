@@ -21,6 +21,8 @@ PredictionMarket = Literal[
     "over_under_games",
     "number_of_sets",
     "handicap_games",
+    "tiebreak_in_match",
+    "first_set_games",
 ]
 ValueDecision = Literal["PLAY", "BORDERLINE", "NO BET"]
 

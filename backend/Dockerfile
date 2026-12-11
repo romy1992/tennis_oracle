@@ -64,6 +64,8 @@ COPY backend/data/models/first_set_winner_v2/logistic_regression.pkl backend/dat
 COPY backend/data/models/over_under_games_v1/random_forest.pkl backend/data/models/over_under_games_v1/random_forest.pkl
 COPY backend/data/models/extra_v2/*__features_S.pkl backend/data/models/extra_v2/
 COPY backend/data/models/extra_v2/*__odds_compact_O.pkl backend/data/models/extra_v2/
+# Tie-break: con le quote il serving usa features_odds_O (migliore in metrics.json).
+COPY backend/data/models/extra_v2/tiebreak_in_match__features_odds_O.pkl backend/data/models/extra_v2/
 
 # Compressed active v3 feature dataset used by Railway Dev walk-forward.
 # Historical datasets remain excluded from the image.

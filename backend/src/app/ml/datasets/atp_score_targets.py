@@ -9,7 +9,8 @@ Qui il punteggio viene riorientato su ``player_1`` usando
 * numero di set (2 vs 3 nei best-of-3; 3 vs 4-5 nei best-of-5, a parte);
 * vincitore del 1 set;
 * game totali (Over/Under);
-* differenza game (handicap) su player_1.
+* differenza game (handicap) su player_1;
+* tie-break giocati nel match e game del 1 set (Over/Under 1 set).
 
 Sono scartati (mai riempiti con valori di comodo): ritiri/walkover/default
 (RET, W/O, DEF), set non validi (match tiebreak "[10-7]", punteggi parziali) e
@@ -41,6 +42,8 @@ SCORE_COLUMNS = [
     "total_games",
     "game_diff_p1",
     "first_set_p1",
+    "tiebreaks",
+    "first_set_games",
 ]
 
 
@@ -106,6 +109,9 @@ def orient_score_to_player_1(parsed: dict[str, Any], player_1_won: int) -> dict[
         "total_games": games_p1 + games_p2,
         "game_diff_p1": games_p1 - games_p2,
         "first_set_p1": first_set_p1,
+        # 7-6 e' sempre un set deciso al tie-break (i set lunghi tipo 8-6 sono gia' scartati come non validi).
+        "tiebreaks": sum(1 for w, l in sets if max(w, l) == 7 and min(w, l) == 6),
+        "first_set_games": sets[0][0] + sets[0][1],
     }
 
 

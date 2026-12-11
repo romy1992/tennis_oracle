@@ -45,7 +45,7 @@ OVER_UNDER_GAMES_MODEL_NAME = "random_forest"
 # la linea nella ``selection`` distinguono le righe. Vedi
 # ``extra_markets_v2_predictor.py``.
 EXTRA_V2_MODEL_VERSION = "extra_v2"
-EXTRA_V2_NEW_MARKETS: tuple[str, ...] = ("number_of_sets", "handicap_games")
+EXTRA_V2_NEW_MARKETS: tuple[str, ...] = ("number_of_sets", "handicap_games", "tiebreak_in_match", "first_set_games")
 
 
 def active_extra_market_versions() -> dict[str, tuple[str, ...]]:

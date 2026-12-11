@@ -21,6 +21,7 @@ from backend.src.app.ml.prediction.extra_markets_predictor import (
 from backend.src.app.ml.prediction.predictor import ODDS_FEATURE_COLUMNS, _clean_features
 from backend.src.app.ml.training.train_extra_markets_v2 import (
     DEFAULT_CSV,
+    FIRST_SET_GAMES_LINES,
     HANDICAP_LINES,
     OVER_UNDER_LINES,
     line_tag,
@@ -31,8 +32,10 @@ from backend.src.app.services.extra_market_predictions import _publish_result, p
 from backend.src.app.services.predictions import _extra_markets_by_event_key
 from backend.src.app.services.published_live_stats import (
     _MatchContext,
+    _settle_first_set_games,
     _settle_handicap_games,
     _settle_number_of_sets,
+    _settle_tiebreak_in_match,
 )
 from backend.src.app.services.published_predictions import publish_prediction, selection_market_line
 from backend.src.entity.next_fixture import NextFixture
@@ -140,7 +143,18 @@ class TestParityWithTraining:
             variant = "odds_compact_O" if with_odds else "features_S"
             results = predictor_results(v2.predict_new_extra_markets, _fixture(), builder)
             by_selection = {r["selection"]: r for r in results}
-            assert len(results) == 7  # numero di set + 6 handicap
+            assert len(results) == 11  # numero di set + 6 handicap + tie-break + 3 linee game 1 set
+            tiebreak_variant = "features_odds_O" if with_odds else "features_S"
+            tiebreak_row = next(r for r in results if r["market"] == "tiebreak_in_match")
+            expected_tb = _train_prob(_artifact("tiebreak_in_match", tiebreak_variant), frame, 1234)
+            assert tiebreak_row["prob_tiebreak"] == pytest.approx(expected_tb, abs=1e-9)
+            assert tiebreak_row["model_name"].endswith(f"/{tiebreak_variant}")
+            for line in FIRST_SET_GAMES_LINES:
+                expected_fs = _train_prob(
+                    _artifact(f"first_set_over_games_{str(line).replace('.', '_')}", variant), frame, 1234
+                )
+                fs_row = next(r for r in results if r["market"] == "first_set_games" and r["line"] == line)
+                assert fs_row["prob_over"] == pytest.approx(expected_fs, abs=1e-9)
             sets_row = next(r for r in results if r["market"] == "number_of_sets")
             expected_sets = _train_prob(_artifact("number_of_sets", "features_S"), frame, 1234)
             assert sets_row["prob_three_sets"] == pytest.approx(expected_sets, abs=1e-9)
@@ -192,9 +206,26 @@ def test_every_served_artifact_exists():
     names = ["number_of_sets", "first_set_winner"]
     names += [f"over_under_games_{str(l).replace('.', '_')}" for l in OVER_UNDER_LINES]
     names += [f"handicap_p1_{line_tag(l)}" for l in HANDICAP_LINES]
+    names += [f"first_set_over_games_{str(l).replace('.', '_')}" for l in FIRST_SET_GAMES_LINES]
     for name in names:
         for variant in ("features_S", "odds_compact_O"):
             assert (EXTRA_V2_DIR / f"{name}__{variant}.pkl").exists(), (name, variant)
+    for variant in ("features_S", "features_odds_O"):
+        assert (EXTRA_V2_DIR / f"tiebreak_in_match__{variant}.pkl").exists(), variant
+
+
+def test_tiebreak_variant_choice_matches_metrics():
+    """Tie-break con quote: la variante servita e' la migliore delle O in metrics.json."""
+    metrics = json.loads((EXTRA_V2_DIR / "metrics.json").read_text(encoding="utf-8"))
+    variants = metrics["markets"]["tiebreak_in_match"]["datasets"]["O"]["variants"]
+    candidates = {
+        "features_odds_O": variants["features_odds"]["log_loss"],
+        "odds_compact_O": variants["odds_compact"]["log_loss"],
+    }
+    assert min(candidates, key=candidates.get) == "features_odds_O"
+    assert v2.variant_for("tiebreak_in_match", with_odds=True) == "features_odds_O"
+    assert v2.variant_for("tiebreak_in_match", with_odds=False) == "features_S"
+    assert v2.variant_for("first_set_over_games_9_5", with_odds=True) == "odds_compact_O"
 
 
 # --- Unit test senza pkl: modelli finti ---------------------------------------------------
@@ -273,6 +304,31 @@ def test_number_of_sets_selection(monkeypatch):
     assert result["model_name"] == "fake/features_S"
     monkeypatch.setattr(v2, "_load_extra_model_artifact", _fake_loader(0.55))
     assert v2.predict_number_of_sets_v2(_fixture(), features)["selection"] == "3 sets"
+
+
+def test_tiebreak_selection(monkeypatch):
+    features = v2.features_from_cleaned_row(_cleaned_frame(True))
+    monkeypatch.setattr(v2, "_load_extra_model_artifact", _fake_loader(0.27))
+    result = v2.predict_tiebreak_v2(_fixture(), features)
+    assert result["market"] == "tiebreak_in_match"
+    assert result["selection"] == "Tie-break No" and result["probability"] == pytest.approx(0.73)
+    assert result["prob_tiebreak"] == pytest.approx(0.27)
+    assert result["model_name"] == "fake/features_odds_O"
+    monkeypatch.setattr(v2, "_load_extra_model_artifact", _fake_loader(0.58))
+    assert v2.predict_tiebreak_v2(_fixture(), features)["selection"] == "Tie-break Yes"
+
+
+def test_first_set_games_lines(monkeypatch):
+    features = v2.features_from_cleaned_row(_cleaned_frame(False))
+    monkeypatch.setattr(v2, "_load_extra_model_artifact", _fake_loader(0.68))
+    results = v2.predict_first_set_games_v2(_fixture(), features)
+    assert [r["line"] for r in results] == list(FIRST_SET_GAMES_LINES)
+    assert [r["selection"] for r in results] == ["Over 8.5", "Over 9.5", "Over 10.5"]
+    assert all(r["market"] == "first_set_games" and r["model_name"] == "fake/features_S" for r in results)
+    monkeypatch.setattr(v2, "_load_extra_model_artifact", _fake_loader(0.24))
+    under = v2.predict_first_set_games_v2(_fixture(), features)
+    assert under[2]["selection"] == "Under 10.5" and under[2]["probability"] == pytest.approx(0.76)
+    assert selection_market_line(under[2]["selection"]) == 10.5
 
 
 def test_missing_feature_column_gives_no_prediction(monkeypatch):
@@ -465,6 +521,23 @@ def test_settle_handicap_games():
     assert _settle_handicap_games(_tip("Second Player +7.5"), context)[1] == "Cover"
     assert _settle_handicap_games(_tip("First Player +2.5"), _context(game_diff_p1=-2))[1] == "Cover"
     assert _settle_handicap_games(_tip("First Player -3.5"), _context())[2] is False
+
+
+def test_settle_tiebreak_in_match():
+    assert _settle_tiebreak_in_match(_tip("Tie-break No"), _context(tiebreaks=0)) == ("No", "No", True)
+    assert _settle_tiebreak_in_match(_tip("Tie-break No"), _context(tiebreaks=2)) == ("No", "Yes", True)
+    assert _settle_tiebreak_in_match(_tip("Tie-break Yes"), _context(tiebreaks=1))[1] == "Yes"
+    assert _settle_tiebreak_in_match(_tip("Tie-break Yes"), _context())[2] is False
+    assert _settle_tiebreak_in_match(_tip("Over 9.5"), _context(tiebreaks=1)) == (None, None, False)
+
+
+def test_settle_first_set_games():
+    # 1 set 6-4: 10 game
+    context = _context(first_set_games=10)
+    assert _settle_first_set_games(_tip("Over 9.5"), context) == ("Over", "Over", True)
+    assert _settle_first_set_games(_tip("Over 10.5"), context) == ("Over", "Under", True)
+    assert _settle_first_set_games(_tip("Under 8.5"), _context(first_set_games=8)) == ("Under", "Under", True)
+    assert _settle_first_set_games(_tip("Under 8.5"), _context())[2] is False
 
 
 def test_slip_rows_use_active_model_and_historic_line(monkeypatch):

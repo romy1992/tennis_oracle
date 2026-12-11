@@ -6188,6 +6188,2242 @@
           "best_baseline": "market_implied_only"
         }
       }
+    },
+    "tiebreak_in_match": {
+      "label": "Almeno un tie-break nel match (1 = si')",
+      "datasets": {
+        "S": {
+          "market": "tiebreak_in_match",
+          "label": "Almeno un tie-break nel match (1 = si')",
+          "n_train": 88564,
+          "n_test": 22141,
+          "positive_rate_train": 0.267772,
+          "positive_rate_test": 0.269184,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 22141,
+              "log_loss": 0.58245,
+              "brier": 0.196726,
+              "roc_auc": 0.5,
+              "accuracy": 0.730816,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.269184,
+                "accuracy": 0.730816,
+                "majority_accuracy": 0.730816,
+                "confusion_matrix": {
+                  "tn": 16181,
+                  "fp": 0,
+                  "fn": 5960,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7308161329659907,
+                    "recall": 1.0,
+                    "f1-score": 0.8444757580502061,
+                    "support": 16181.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 5960.0
+                  },
+                  "accuracy": 0.7308161329659907,
+                  "macro avg": {
+                    "precision": 0.36540806648299534,
+                    "recall": 0.5,
+                    "f1-score": 0.42223787902510307,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5340922202033647,
+                    "recall": 0.7308161329659907,
+                    "f1-score": 0.6171565078817752,
+                    "support": 22141.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 22141,
+              "log_loss": 0.582455,
+              "brier": 0.196728,
+              "roc_auc": 0.493549,
+              "accuracy": 0.730816,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.269184,
+                "accuracy": 0.730816,
+                "majority_accuracy": 0.730816,
+                "confusion_matrix": {
+                  "tn": 16181,
+                  "fp": 0,
+                  "fn": 5960,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7308161329659907,
+                    "recall": 1.0,
+                    "f1-score": 0.8444757580502061,
+                    "support": 16181.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 5960.0
+                  },
+                  "accuracy": 0.7308161329659907,
+                  "macro avg": {
+                    "precision": 0.36540806648299534,
+                    "recall": 0.5,
+                    "f1-score": 0.42223787902510307,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5340922202033647,
+                    "recall": 0.7308161329659907,
+                    "f1-score": 0.6171565078817752,
+                    "support": 22141.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 22141,
+              "log_loss": 0.57254,
+              "brier": 0.192919,
+              "roc_auc": 0.587291,
+              "accuracy": 0.730861,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.269184,
+                "accuracy": 0.730861,
+                "majority_accuracy": 0.730816,
+                "confusion_matrix": {
+                  "tn": 16180,
+                  "fp": 1,
+                  "fn": 5958,
+                  "tp": 2
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7308699972897281,
+                    "recall": 0.9999381991224275,
+                    "f1-score": 0.8444896787494455,
+                    "support": 16181.0
+                  },
+                  "1": {
+                    "precision": 0.6666666666666666,
+                    "recall": 0.0003355704697986577,
+                    "f1-score": 0.000670803286936106,
+                    "support": 5960.0
+                  },
+                  "accuracy": 0.7308612980443521,
+                  "macro avg": {
+                    "precision": 0.6987683319781974,
+                    "recall": 0.5001368847961131,
+                    "f1-score": 0.4225802410181908,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.7135874964761494,
+                    "recall": 0.7308612980443521,
+                    "f1-score": 0.6173472507761582,
+                    "support": 22141.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.574989,
+                "hist_gradient_boosting": 0.573945
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.009911,
+                "ci95_low": -0.011715,
+                "ci95_high": -0.008106
+              },
+              "decision": "utile"
+            }
+          },
+          "best_baseline": "majority_class"
+        },
+        "O": {
+          "market": "tiebreak_in_match",
+          "label": "Almeno un tie-break nel match (1 = si')",
+          "n_train": 12354,
+          "n_test": 3089,
+          "positive_rate_train": 0.267768,
+          "positive_rate_test": 0.2865,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 3089,
+              "log_loss": 0.599871,
+              "brier": 0.204769,
+              "roc_auc": 0.5,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 3089,
+              "log_loss": 0.599805,
+              "brier": 0.204743,
+              "roc_auc": 0.51186,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "market_implied_only": {
+              "sample_size": 3089,
+              "log_loss": 0.599875,
+              "brier": 0.204771,
+              "roc_auc": 0.499772,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 3089,
+              "log_loss": 0.586665,
+              "brier": 0.199557,
+              "roc_auc": 0.606573,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.580229,
+                "hist_gradient_boosting": 0.569627
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "elo_diff_only",
+                "delta_log_loss": -0.01314,
+                "ci95_low": -0.017354,
+                "ci95_high": -0.008926
+              },
+              "decision": "utile"
+            },
+            "features_odds": {
+              "sample_size": 3089,
+              "log_loss": 0.581902,
+              "brier": 0.197992,
+              "roc_auc": 0.622351,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.574254,
+                "hist_gradient_boosting": 0.567661
+              },
+              "n_features": 26,
+              "vs_best_baseline": {
+                "baseline": "elo_diff_only",
+                "delta_log_loss": -0.017904,
+                "ci95_low": -0.022536,
+                "ci95_high": -0.013271
+              },
+              "decision": "utile"
+            },
+            "odds_compact": {
+              "sample_size": 3089,
+              "log_loss": 0.584328,
+              "brier": 0.198958,
+              "roc_auc": 0.608257,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.575186,
+                "hist_gradient_boosting": 0.571627
+              },
+              "n_features": 7,
+              "vs_best_baseline": {
+                "baseline": "elo_diff_only",
+                "delta_log_loss": -0.015477,
+                "ci95_low": -0.020079,
+                "ci95_high": -0.010876
+              },
+              "decision": "utile"
+            },
+            "features_trained_on_S": {
+              "sample_size": 3089,
+              "log_loss": 0.584708,
+              "brier": 0.198794,
+              "roc_auc": 0.607533,
+              "accuracy": 0.7135,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.2865,
+                "accuracy": 0.7135,
+                "majority_accuracy": 0.7135,
+                "confusion_matrix": {
+                  "tn": 2204,
+                  "fp": 0,
+                  "fn": 885,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7134995144059566,
+                    "recall": 1.0,
+                    "f1-score": 0.8327980351407519,
+                    "support": 2204.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 885.0
+                  },
+                  "accuracy": 0.7134995144059566,
+                  "macro avg": {
+                    "precision": 0.3567497572029783,
+                    "recall": 0.5,
+                    "f1-score": 0.41639901757037595,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5090815570575359,
+                    "recall": 0.7134995144059566,
+                    "f1-score": 0.5942009936711613,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "vs_best_baseline": {
+                "baseline": "elo_diff_only",
+                "delta_log_loss": -0.015097,
+                "ci95_low": -0.02047,
+                "ci95_high": -0.009723
+              }
+            }
+          },
+          "best_baseline": "elo_diff_only"
+        }
+      }
+    },
+    "first_set_over_games_8_5": {
+      "label": "Over 8.5 game nel 1 set",
+      "datasets": {
+        "S": {
+          "market": "first_set_over_games_8_5",
+          "label": "Over 8.5 game nel 1 set",
+          "n_train": 88564,
+          "n_test": 22141,
+          "positive_rate_train": 0.680446,
+          "positive_rate_test": 0.681631,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 22141,
+              "log_loss": 0.625637,
+              "brier": 0.217011,
+              "roc_auc": 0.5,
+              "accuracy": 0.681631,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.681631,
+                "accuracy": 0.681631,
+                "majority_accuracy": 0.681631,
+                "confusion_matrix": {
+                  "tn": 0,
+                  "fp": 7049,
+                  "fn": 0,
+                  "tp": 15092
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 7049.0
+                  },
+                  "1": {
+                    "precision": 0.6816313626304141,
+                    "recall": 1.0,
+                    "f1-score": 0.8106786990035721,
+                    "support": 15092.0
+                  },
+                  "accuracy": 0.6816313626304141,
+                  "macro avg": {
+                    "precision": 0.34081568131520706,
+                    "recall": 0.5,
+                    "f1-score": 0.4053393495017861,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.46462131452139516,
+                    "recall": 0.6816313626304141,
+                    "f1-score": 0.5525840262572562,
+                    "support": 22141.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 22141,
+              "log_loss": 0.62564,
+              "brier": 0.217013,
+              "roc_auc": 0.498977,
+              "accuracy": 0.681631,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.681631,
+                "accuracy": 0.681631,
+                "majority_accuracy": 0.681631,
+                "confusion_matrix": {
+                  "tn": 0,
+                  "fp": 7049,
+                  "fn": 0,
+                  "tp": 15092
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 7049.0
+                  },
+                  "1": {
+                    "precision": 0.6816313626304141,
+                    "recall": 1.0,
+                    "f1-score": 0.8106786990035721,
+                    "support": 15092.0
+                  },
+                  "accuracy": 0.6816313626304141,
+                  "macro avg": {
+                    "precision": 0.34081568131520706,
+                    "recall": 0.5,
+                    "f1-score": 0.4053393495017861,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.46462131452139516,
+                    "recall": 0.6816313626304141,
+                    "f1-score": 0.5525840262572562,
+                    "support": 22141.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 22141,
+              "log_loss": 0.615752,
+              "brier": 0.212576,
+              "roc_auc": 0.581498,
+              "accuracy": 0.684432,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.681631,
+                "accuracy": 0.684432,
+                "majority_accuracy": 0.681631,
+                "confusion_matrix": {
+                  "tn": 321,
+                  "fp": 6728,
+                  "fn": 259,
+                  "tp": 14833
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.553448275862069,
+                    "recall": 0.04553837423748049,
+                    "f1-score": 0.08415257569799449,
+                    "support": 7049.0
+                  },
+                  "1": {
+                    "precision": 0.6879551041231854,
+                    "recall": 0.9828385899814471,
+                    "f1-score": 0.8093744031866423,
+                    "support": 15092.0
+                  },
+                  "accuracy": 0.6844315974888217,
+                  "macro avg": {
+                    "precision": 0.6207016899926272,
+                    "recall": 0.5141884821094638,
+                    "f1-score": 0.4467634894423184,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.6451323484927889,
+                    "recall": 0.6844315974888217,
+                    "f1-score": 0.5784865181784007,
+                    "support": 22141.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.609187,
+                "hist_gradient_boosting": 0.608458
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.009885,
+                "ci95_low": -0.011978,
+                "ci95_high": -0.007791
+              },
+              "decision": "utile"
+            }
+          },
+          "best_baseline": "majority_class"
+        },
+        "O": {
+          "market": "first_set_over_games_8_5",
+          "label": "Over 8.5 game nel 1 set",
+          "n_train": 12354,
+          "n_test": 3089,
+          "positive_rate_train": 0.680589,
+          "positive_rate_test": 0.680155,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 3089,
+              "log_loss": 0.626753,
+              "brier": 0.217544,
+              "roc_auc": 0.5,
+              "accuracy": 0.680155,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.680155,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 0,
+                  "fp": 988,
+                  "fn": 0,
+                  "tp": 2101
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.6801553900938815,
+                    "recall": 1.0,
+                    "f1-score": 0.8096339113680154,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.6801553900938815,
+                  "macro avg": {
+                    "precision": 0.34007769504694074,
+                    "recall": 0.5,
+                    "f1-score": 0.4048169556840077,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.46261135467376013,
+                    "recall": 0.6801553900938815,
+                    "f1-score": 0.5506768688197476,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 3089,
+              "log_loss": 0.626715,
+              "brier": 0.217528,
+              "roc_auc": 0.520703,
+              "accuracy": 0.680155,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.680155,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 0,
+                  "fp": 988,
+                  "fn": 0,
+                  "tp": 2101
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.6801553900938815,
+                    "recall": 1.0,
+                    "f1-score": 0.8096339113680154,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.6801553900938815,
+                  "macro avg": {
+                    "precision": 0.34007769504694074,
+                    "recall": 0.5,
+                    "f1-score": 0.4048169556840077,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.46261135467376013,
+                    "recall": 0.6801553900938815,
+                    "f1-score": 0.5506768688197476,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "market_implied_only": {
+              "sample_size": 3089,
+              "log_loss": 0.626661,
+              "brier": 0.217503,
+              "roc_auc": 0.511187,
+              "accuracy": 0.680155,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.680155,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 0,
+                  "fp": 988,
+                  "fn": 0,
+                  "tp": 2101
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.6801553900938815,
+                    "recall": 1.0,
+                    "f1-score": 0.8096339113680154,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.6801553900938815,
+                  "macro avg": {
+                    "precision": 0.34007769504694074,
+                    "recall": 0.5,
+                    "f1-score": 0.4048169556840077,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.46261135467376013,
+                    "recall": 0.6801553900938815,
+                    "f1-score": 0.5506768688197476,
+                    "support": 3089.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 3089,
+              "log_loss": 0.620459,
+              "brier": 0.214616,
+              "roc_auc": 0.564348,
+              "accuracy": 0.68145,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.68145,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 38,
+                  "fp": 950,
+                  "fn": 34,
+                  "tp": 2067
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5277777777777778,
+                    "recall": 0.038461538461538464,
+                    "f1-score": 0.07169811320754717,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.6851176665561817,
+                    "recall": 0.9838172298905283,
+                    "f1-score": 0.8077373974208675,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.6814503075428942,
+                  "macro avg": {
+                    "precision": 0.6064477221669797,
+                    "recall": 0.5111393841760334,
+                    "f1-score": 0.4397177553142073,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.6347933512071811,
+                    "recall": 0.6814503075428942,
+                    "f1-score": 0.5723191996860794,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.617739,
+                "hist_gradient_boosting": 0.61821
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "market_implied_only",
+                "delta_log_loss": -0.006202,
+                "ci95_low": -0.011595,
+                "ci95_high": -0.000809
+              },
+              "decision": "utile"
+            },
+            "features_odds": {
+              "sample_size": 3089,
+              "log_loss": 0.614365,
+              "brier": 0.211877,
+              "roc_auc": 0.591494,
+              "accuracy": 0.685011,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.685011,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 31,
+                  "fp": 957,
+                  "fn": 16,
+                  "tp": 2085
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.6595744680851063,
+                    "recall": 0.03137651821862348,
+                    "f1-score": 0.05990338164251208,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.685404339250493,
+                    "recall": 0.9923845787720134,
+                    "f1-score": 0.8108108108108109,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.6850113305276788,
+                  "macro avg": {
+                    "precision": 0.6724894036677997,
+                    "recall": 0.5118805484953184,
+                    "f1-score": 0.43535709622666147,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.6771427941836747,
+                    "recall": 0.6850113305276788,
+                    "f1-score": 0.57063711705287,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.61072,
+                "hist_gradient_boosting": 0.611117
+              },
+              "n_features": 26,
+              "vs_best_baseline": {
+                "baseline": "market_implied_only",
+                "delta_log_loss": -0.012296,
+                "ci95_low": -0.018053,
+                "ci95_high": -0.006539
+              },
+              "decision": "utile"
+            },
+            "odds_compact": {
+              "sample_size": 3089,
+              "log_loss": 0.610652,
+              "brier": 0.210232,
+              "roc_auc": 0.59715,
+              "accuracy": 0.689867,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.689867,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 62,
+                  "fp": 926,
+                  "fn": 32,
+                  "tp": 2069
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.6595744680851063,
+                    "recall": 0.06275303643724696,
+                    "f1-score": 0.11460258780036968,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.6908180300500835,
+                    "recall": 0.9847691575440266,
+                    "f1-score": 0.8120094191522763,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.6898672709614762,
+                  "macro avg": {
+                    "precision": 0.6751962490675949,
+                    "recall": 0.5237610969906368,
+                    "f1-score": 0.463306003476323,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.6808249451613179,
+                    "recall": 0.6898672709614762,
+                    "f1-score": 0.5889476032326636,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.610383,
+                "hist_gradient_boosting": 0.609541
+              },
+              "n_features": 7,
+              "vs_best_baseline": {
+                "baseline": "market_implied_only",
+                "delta_log_loss": -0.016009,
+                "ci95_low": -0.021765,
+                "ci95_high": -0.010253
+              },
+              "decision": "utile"
+            },
+            "features_trained_on_S": {
+              "sample_size": 3089,
+              "log_loss": 0.617076,
+              "brier": 0.213063,
+              "roc_auc": 0.581123,
+              "accuracy": 0.685335,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.680155,
+                "accuracy": 0.685335,
+                "majority_accuracy": 0.680155,
+                "confusion_matrix": {
+                  "tn": 39,
+                  "fp": 949,
+                  "fn": 23,
+                  "tp": 2078
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.6290322580645161,
+                    "recall": 0.039473684210526314,
+                    "f1-score": 0.07428571428571429,
+                    "support": 988.0
+                  },
+                  "1": {
+                    "precision": 0.6864882722167163,
+                    "recall": 0.9890528319847691,
+                    "f1-score": 0.8104524180967239,
+                    "support": 2101.0
+                  },
+                  "accuracy": 0.685335059889932,
+                  "macro avg": {
+                    "precision": 0.6577602651406163,
+                    "recall": 0.5142632580976477,
+                    "f1-score": 0.4423690661912191,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.6681112757834453,
+                    "recall": 0.685335059889932,
+                    "f1-score": 0.5749934658904184,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "vs_best_baseline": {
+                "baseline": "market_implied_only",
+                "delta_log_loss": -0.009584,
+                "ci95_low": -0.015618,
+                "ci95_high": -0.003551
+              }
+            }
+          },
+          "best_baseline": "market_implied_only"
+        }
+      }
+    },
+    "first_set_over_games_9_5": {
+      "label": "Over 9.5 game nel 1 set",
+      "datasets": {
+        "S": {
+          "market": "first_set_over_games_9_5",
+          "label": "Over 9.5 game nel 1 set",
+          "n_train": 88564,
+          "n_test": 22141,
+          "positive_rate_train": 0.451651,
+          "positive_rate_test": 0.453006,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 22141,
+              "log_loss": 0.688727,
+              "brier": 0.247793,
+              "roc_auc": 0.5,
+              "accuracy": 0.546994,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.453006,
+                "accuracy": 0.546994,
+                "majority_accuracy": 0.546994,
+                "confusion_matrix": {
+                  "tn": 12111,
+                  "fp": 0,
+                  "fn": 10030,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5469942640350481,
+                    "recall": 1.0,
+                    "f1-score": 0.707170384211141,
+                    "support": 12111.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 10030.0
+                  },
+                  "accuracy": 0.5469942640350481,
+                  "macro avg": {
+                    "precision": 0.27349713201752407,
+                    "recall": 0.5,
+                    "f1-score": 0.3535851921055705,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.2992027248872439,
+                    "recall": 0.5469942640350481,
+                    "f1-score": 0.3868181438589553,
+                    "support": 22141.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 22141,
+              "log_loss": 0.688743,
+              "brier": 0.247801,
+              "roc_auc": 0.494358,
+              "accuracy": 0.546994,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.453006,
+                "accuracy": 0.546994,
+                "majority_accuracy": 0.546994,
+                "confusion_matrix": {
+                  "tn": 12111,
+                  "fp": 0,
+                  "fn": 10030,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5469942640350481,
+                    "recall": 1.0,
+                    "f1-score": 0.707170384211141,
+                    "support": 12111.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 10030.0
+                  },
+                  "accuracy": 0.5469942640350481,
+                  "macro avg": {
+                    "precision": 0.27349713201752407,
+                    "recall": 0.5,
+                    "f1-score": 0.3535851921055705,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.2992027248872439,
+                    "recall": 0.5469942640350481,
+                    "f1-score": 0.3868181438589553,
+                    "support": 22141.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 22141,
+              "log_loss": 0.681783,
+              "brier": 0.244419,
+              "roc_auc": 0.56444,
+              "accuracy": 0.551917,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.453006,
+                "accuracy": 0.551917,
+                "majority_accuracy": 0.546994,
+                "confusion_matrix": {
+                  "tn": 10211,
+                  "fp": 1900,
+                  "fn": 8021,
+                  "tp": 2009
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.56005923650724,
+                    "recall": 0.8431178267690529,
+                    "f1-score": 0.6730382625317206,
+                    "support": 12111.0
+                  },
+                  "1": {
+                    "precision": 0.5139421847019698,
+                    "recall": 0.20029910269192422,
+                    "f1-score": 0.2882559724513954,
+                    "support": 10030.0
+                  },
+                  "accuracy": 0.5519172575764419,
+                  "macro avg": {
+                    "precision": 0.5370007106046049,
+                    "recall": 0.5217084647304886,
+                    "f1-score": 0.480647117491558,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5391679475136598,
+                    "recall": 0.5519172575764419,
+                    "f1-score": 0.49872967802760326,
+                    "support": 22141.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.680752,
+                "hist_gradient_boosting": 0.680312
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.006945,
+                "ci95_low": -0.008781,
+                "ci95_high": -0.005108
+              },
+              "decision": "utile"
+            }
+          },
+          "best_baseline": "majority_class"
+        },
+        "O": {
+          "market": "first_set_over_games_9_5",
+          "label": "Over 9.5 game nel 1 set",
+          "n_train": 12354,
+          "n_test": 3089,
+          "positive_rate_train": 0.455642,
+          "positive_rate_test": 0.458077,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 3089,
+              "log_loss": 0.68964,
+              "brier": 0.248248,
+              "roc_auc": 0.5,
+              "accuracy": 0.541923,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.541923,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1674,
+                  "fp": 0,
+                  "fn": 1415,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5419229524117838,
+                    "recall": 1.0,
+                    "f1-score": 0.7029183287843795,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.5419229524117838,
+                  "macro avg": {
+                    "precision": 0.2709614762058919,
+                    "recall": 0.5,
+                    "f1-score": 0.35145916439218977,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.29368048635070443,
+                    "recall": 0.5419229524117838,
+                    "f1-score": 0.38092757603918787,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 3089,
+              "log_loss": 0.689659,
+              "brier": 0.248258,
+              "roc_auc": 0.492167,
+              "accuracy": 0.541923,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.541923,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1674,
+                  "fp": 0,
+                  "fn": 1415,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5419229524117838,
+                    "recall": 1.0,
+                    "f1-score": 0.7029183287843795,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.5419229524117838,
+                  "macro avg": {
+                    "precision": 0.2709614762058919,
+                    "recall": 0.5,
+                    "f1-score": 0.35145916439218977,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.29368048635070443,
+                    "recall": 0.5419229524117838,
+                    "f1-score": 0.38092757603918787,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "market_implied_only": {
+              "sample_size": 3089,
+              "log_loss": 0.689683,
+              "brier": 0.24827,
+              "roc_auc": 0.493943,
+              "accuracy": 0.541923,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.541923,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1674,
+                  "fp": 0,
+                  "fn": 1415,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5419229524117838,
+                    "recall": 1.0,
+                    "f1-score": 0.7029183287843795,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.5419229524117838,
+                  "macro avg": {
+                    "precision": 0.2709614762058919,
+                    "recall": 0.5,
+                    "f1-score": 0.35145916439218977,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.29368048635070443,
+                    "recall": 0.5419229524117838,
+                    "f1-score": 0.38092757603918787,
+                    "support": 3089.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 3089,
+              "log_loss": 0.686031,
+              "brier": 0.246505,
+              "roc_auc": 0.555473,
+              "accuracy": 0.54257,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.54257,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1138,
+                  "fp": 536,
+                  "fn": 877,
+                  "tp": 538
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5647642679900744,
+                    "recall": 0.6798088410991637,
+                    "f1-score": 0.6169693683925183,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.5009310986964618,
+                    "recall": 0.38021201413427563,
+                    "f1-score": 0.4323021293692246,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.54257041113629,
+                  "macro avg": {
+                    "precision": 0.532847683343268,
+                    "recall": 0.5300104276167197,
+                    "f1-score": 0.5246357488808714,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5355237582618575,
+                    "recall": 0.54257041113629,
+                    "f1-score": 0.5323775447544604,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.685123,
+                "hist_gradient_boosting": 0.68526
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.003609,
+                "ci95_low": -0.00919,
+                "ci95_high": 0.001973
+              },
+              "decision": "marginale"
+            },
+            "features_odds": {
+              "sample_size": 3089,
+              "log_loss": 0.6821,
+              "brier": 0.244614,
+              "roc_auc": 0.570344,
+              "accuracy": 0.551959,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.551959,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1162,
+                  "fp": 512,
+                  "fn": 872,
+                  "tp": 543
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5712881022615536,
+                    "recall": 0.6941457586618877,
+                    "f1-score": 0.6267529665587918,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.5146919431279621,
+                    "recall": 0.38374558303886924,
+                    "f1-score": 0.43967611336032386,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.5519585626416316,
+                  "macro avg": {
+                    "precision": 0.5429900226947578,
+                    "recall": 0.5389456708503785,
+                    "f1-score": 0.5332145399595578,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5453627007808052,
+                    "recall": 0.5519585626416316,
+                    "f1-score": 0.5410573539735435,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.680405,
+                "hist_gradient_boosting": 0.684318
+              },
+              "n_features": 26,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.00754,
+                "ci95_low": -0.013372,
+                "ci95_high": -0.001707
+              },
+              "decision": "utile"
+            },
+            "odds_compact": {
+              "sample_size": 3089,
+              "log_loss": 0.681482,
+              "brier": 0.244256,
+              "roc_auc": 0.574668,
+              "accuracy": 0.554548,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.554548,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1202,
+                  "fp": 472,
+                  "fn": 904,
+                  "tp": 511
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5707502374169041,
+                    "recall": 0.7180406212664278,
+                    "f1-score": 0.635978835978836,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.5198372329603256,
+                    "recall": 0.36113074204947,
+                    "f1-score": 0.4261884904086739,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.5545483975396569,
+                  "macro avg": {
+                    "precision": 0.5452937351886149,
+                    "recall": 0.5395856816579488,
+                    "f1-score": 0.531083663193755,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5474281586515889,
+                    "recall": 0.5545483975396569,
+                    "f1-score": 0.5398786938675445,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.680783,
+                "hist_gradient_boosting": 0.683785
+              },
+              "n_features": 7,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.008158,
+                "ci95_low": -0.013672,
+                "ci95_high": -0.002644
+              },
+              "decision": "utile"
+            },
+            "features_trained_on_S": {
+              "sample_size": 3089,
+              "log_loss": 0.684909,
+              "brier": 0.245929,
+              "roc_auc": 0.558721,
+              "accuracy": 0.546455,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.458077,
+                "accuracy": 0.546455,
+                "majority_accuracy": 0.541923,
+                "confusion_matrix": {
+                  "tn": 1260,
+                  "fp": 414,
+                  "fn": 987,
+                  "tp": 428
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.5607476635514018,
+                    "recall": 0.7526881720430108,
+                    "f1-score": 0.6426931905126243,
+                    "support": 1674.0
+                  },
+                  "1": {
+                    "precision": 0.5083135391923991,
+                    "recall": 0.30247349823321557,
+                    "f1-score": 0.3792645104120514,
+                    "support": 1415.0
+                  },
+                  "accuracy": 0.5464551634833279,
+                  "macro avg": {
+                    "precision": 0.5345306013719004,
+                    "recall": 0.5275808351381132,
+                    "f1-score": 0.5109788504623378,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5367287946721565,
+                    "recall": 0.5464551634833279,
+                    "f1-score": 0.5220225584820932,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.004731,
+                "ci95_low": -0.010071,
+                "ci95_high": 0.000609
+              }
+            }
+          },
+          "best_baseline": "majority_class"
+        }
+      }
+    },
+    "first_set_over_games_10_5": {
+      "label": "Over 10.5 game nel 1 set",
+      "datasets": {
+        "S": {
+          "market": "first_set_over_games_10_5",
+          "label": "Over 10.5 game nel 1 set",
+          "n_train": 88564,
+          "n_test": 22141,
+          "positive_rate_train": 0.225193,
+          "positive_rate_test": 0.226503,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 22141,
+              "log_loss": 0.535021,
+              "brier": 0.175201,
+              "roc_auc": 0.5,
+              "accuracy": 0.773497,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.226503,
+                "accuracy": 0.773497,
+                "majority_accuracy": 0.773497,
+                "confusion_matrix": {
+                  "tn": 17126,
+                  "fp": 0,
+                  "fn": 5015,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.773497132017524,
+                    "recall": 1.0,
+                    "f1-score": 0.8722846155805128,
+                    "support": 17126.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 5015.0
+                  },
+                  "accuracy": 0.773497132017524,
+                  "macro avg": {
+                    "precision": 0.386748566008762,
+                    "recall": 0.5,
+                    "f1-score": 0.4361423077902564,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.598297813239335,
+                    "recall": 0.773497132017524,
+                    "f1-score": 0.6747096484545352,
+                    "support": 22141.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 22141,
+              "log_loss": 0.53502,
+              "brier": 0.175201,
+              "roc_auc": 0.501649,
+              "accuracy": 0.773497,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.226503,
+                "accuracy": 0.773497,
+                "majority_accuracy": 0.773497,
+                "confusion_matrix": {
+                  "tn": 17126,
+                  "fp": 0,
+                  "fn": 5015,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.773497132017524,
+                    "recall": 1.0,
+                    "f1-score": 0.8722846155805128,
+                    "support": 17126.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 5015.0
+                  },
+                  "accuracy": 0.773497132017524,
+                  "macro avg": {
+                    "precision": 0.386748566008762,
+                    "recall": 0.5,
+                    "f1-score": 0.4361423077902564,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.598297813239335,
+                    "recall": 0.773497132017524,
+                    "f1-score": 0.6747096484545352,
+                    "support": 22141.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 22141,
+              "log_loss": 0.531515,
+              "brier": 0.174066,
+              "roc_auc": 0.553236,
+              "accuracy": 0.773542,
+              "classification_summary": {
+                "sample_size": 22141,
+                "threshold": 0.5,
+                "positive_rate": 0.226503,
+                "accuracy": 0.773542,
+                "majority_accuracy": 0.773497,
+                "confusion_matrix": {
+                  "tn": 17126,
+                  "fp": 0,
+                  "fn": 5014,
+                  "tp": 1
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7735320686540199,
+                    "recall": 1.0,
+                    "f1-score": 0.872306830336678,
+                    "support": 17126.0
+                  },
+                  "1": {
+                    "precision": 1.0,
+                    "recall": 0.00019940179461615153,
+                    "f1-score": 0.00039872408293460925,
+                    "support": 5015.0
+                  },
+                  "accuracy": 0.7735422970958855,
+                  "macro avg": {
+                    "precision": 0.88676603432701,
+                    "recall": 0.500099700897308,
+                    "f1-score": 0.4363527772098063,
+                    "support": 22141.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.8248277046099428,
+                    "recall": 0.7735422970958855,
+                    "f1-score": 0.6748171436530357,
+                    "support": 22141.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.526819,
+                "hist_gradient_boosting": 0.526828
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "elo_diff_only",
+                "delta_log_loss": -0.003505,
+                "ci95_low": -0.004833,
+                "ci95_high": -0.002177
+              },
+              "decision": "utile"
+            }
+          },
+          "best_baseline": "elo_diff_only"
+        },
+        "O": {
+          "market": "first_set_over_games_10_5",
+          "label": "Over 10.5 game nel 1 set",
+          "n_train": 12354,
+          "n_test": 3089,
+          "positive_rate_train": 0.225595,
+          "positive_rate_test": 0.237941,
+          "baselines": {
+            "majority_class": {
+              "sample_size": 3089,
+              "log_loss": 0.549126,
+              "brier": 0.181478,
+              "roc_auc": 0.5,
+              "accuracy": 0.762059,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762059,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 735,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7620589187439301,
+                    "recall": 1.0,
+                    "f1-score": 0.864964174168657,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7620589187439301,
+                  "macro avg": {
+                    "precision": 0.38102945937196503,
+                    "recall": 0.5,
+                    "f1-score": 0.4324820870843285,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5807337956371678,
+                    "recall": 0.7620589187439301,
+                    "f1-score": 0.6591536633192032,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "elo_diff_only": {
+              "sample_size": 3089,
+              "log_loss": 0.549503,
+              "brier": 0.181611,
+              "roc_auc": 0.48185,
+              "accuracy": 0.762059,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762059,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 735,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7620589187439301,
+                    "recall": 1.0,
+                    "f1-score": 0.864964174168657,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7620589187439301,
+                  "macro avg": {
+                    "precision": 0.38102945937196503,
+                    "recall": 0.5,
+                    "f1-score": 0.4324820870843285,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5807337956371678,
+                    "recall": 0.7620589187439301,
+                    "f1-score": 0.6591536633192032,
+                    "support": 3089.0
+                  }
+                }
+              }
+            },
+            "market_implied_only": {
+              "sample_size": 3089,
+              "log_loss": 0.549273,
+              "brier": 0.181529,
+              "roc_auc": 0.478531,
+              "accuracy": 0.762059,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762059,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 735,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7620589187439301,
+                    "recall": 1.0,
+                    "f1-score": 0.864964174168657,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7620589187439301,
+                  "macro avg": {
+                    "precision": 0.38102945937196503,
+                    "recall": 0.5,
+                    "f1-score": 0.4324820870843285,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5807337956371678,
+                    "recall": 0.7620589187439301,
+                    "f1-score": 0.6591536633192032,
+                    "support": 3089.0
+                  }
+                }
+              }
+            }
+          },
+          "variants": {
+            "features": {
+              "sample_size": 3089,
+              "log_loss": 0.545657,
+              "brier": 0.180297,
+              "roc_auc": 0.551299,
+              "accuracy": 0.762059,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762059,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 735,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7620589187439301,
+                    "recall": 1.0,
+                    "f1-score": 0.864964174168657,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7620589187439301,
+                  "macro avg": {
+                    "precision": 0.38102945937196503,
+                    "recall": 0.5,
+                    "f1-score": 0.4324820870843285,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5807337956371678,
+                    "recall": 0.7620589187439301,
+                    "f1-score": 0.6591536633192032,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "hist_gradient_boosting",
+              "validation_log_loss": {
+                "logistic_regression": 0.536147,
+                "hist_gradient_boosting": 0.535127
+              },
+              "n_features": 22,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.003469,
+                "ci95_low": -0.006731,
+                "ci95_high": -0.000207
+              },
+              "decision": "utile"
+            },
+            "features_odds": {
+              "sample_size": 3089,
+              "log_loss": 0.542198,
+              "brier": 0.179149,
+              "roc_auc": 0.577049,
+              "accuracy": 0.762059,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762059,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 735,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7620589187439301,
+                    "recall": 1.0,
+                    "f1-score": 0.864964174168657,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7620589187439301,
+                  "macro avg": {
+                    "precision": 0.38102945937196503,
+                    "recall": 0.5,
+                    "f1-score": 0.4324820870843285,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5807337956371678,
+                    "recall": 0.7620589187439301,
+                    "f1-score": 0.6591536633192032,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.533112,
+                "hist_gradient_boosting": 0.533845
+              },
+              "n_features": 26,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.006927,
+                "ci95_low": -0.010892,
+                "ci95_high": -0.002963
+              },
+              "decision": "utile"
+            },
+            "odds_compact": {
+              "sample_size": 3089,
+              "log_loss": 0.542256,
+              "brier": 0.179088,
+              "roc_auc": 0.579513,
+              "accuracy": 0.762059,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762059,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 735,
+                  "tp": 0
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7620589187439301,
+                    "recall": 1.0,
+                    "f1-score": 0.864964174168657,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 0.0,
+                    "recall": 0.0,
+                    "f1-score": 0.0,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7620589187439301,
+                  "macro avg": {
+                    "precision": 0.38102945937196503,
+                    "recall": 0.5,
+                    "f1-score": 0.4324820870843285,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.5807337956371678,
+                    "recall": 0.7620589187439301,
+                    "f1-score": 0.6591536633192032,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "model": "logistic_regression",
+              "validation_log_loss": {
+                "logistic_regression": 0.532985,
+                "hist_gradient_boosting": 0.533953
+              },
+              "n_features": 7,
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.00687,
+                "ci95_low": -0.010381,
+                "ci95_high": -0.003358
+              },
+              "decision": "utile"
+            },
+            "features_trained_on_S": {
+              "sample_size": 3089,
+              "log_loss": 0.544145,
+              "brier": 0.179777,
+              "roc_auc": 0.558025,
+              "accuracy": 0.762383,
+              "classification_summary": {
+                "sample_size": 3089,
+                "threshold": 0.5,
+                "positive_rate": 0.237941,
+                "accuracy": 0.762383,
+                "majority_accuracy": 0.762059,
+                "confusion_matrix": {
+                  "tn": 2354,
+                  "fp": 0,
+                  "fn": 734,
+                  "tp": 1
+                },
+                "classification_report": {
+                  "0": {
+                    "precision": 0.7623056994818653,
+                    "recall": 1.0,
+                    "f1-score": 0.8651231165012863,
+                    "support": 2354.0
+                  },
+                  "1": {
+                    "precision": 1.0,
+                    "recall": 0.0013605442176870747,
+                    "f1-score": 0.002717391304347826,
+                    "support": 735.0
+                  },
+                  "accuracy": 0.7623826481061833,
+                  "macro avg": {
+                    "precision": 0.8811528497409327,
+                    "recall": 0.5006802721088436,
+                    "f1-score": 0.433920253902817,
+                    "support": 3089.0
+                  },
+                  "weighted avg": {
+                    "precision": 0.8188629383555556,
+                    "recall": 0.7623826481061833,
+                    "f1-score": 0.6599213657665016,
+                    "support": 3089.0
+                  }
+                }
+              },
+              "vs_best_baseline": {
+                "baseline": "majority_class",
+                "delta_log_loss": -0.004981,
+                "ci95_low": -0.009039,
+                "ci95_high": -0.000923
+              }
+            }
+          },
+          "best_baseline": "majority_class"
+        }
+      }
     }
   },
   "best_of_5": {
@@ -6250,12 +8486,39 @@
     "status": "dati_insufficienti"
   },
   "saved_models": [
-    "number_of_sets__features_S.pkl",
-    "number_of_sets__features_odds_O.pkl",
-    "number_of_sets__odds_compact_O.pkl",
+    "first_set_over_games_10_5__features_S.pkl",
+    "first_set_over_games_10_5__features_odds_O.pkl",
+    "first_set_over_games_10_5__odds_compact_O.pkl",
+    "first_set_over_games_8_5__features_S.pkl",
+    "first_set_over_games_8_5__features_odds_O.pkl",
+    "first_set_over_games_8_5__odds_compact_O.pkl",
+    "first_set_over_games_9_5__features_S.pkl",
+    "first_set_over_games_9_5__features_odds_O.pkl",
+    "first_set_over_games_9_5__odds_compact_O.pkl",
     "first_set_winner__features_S.pkl",
     "first_set_winner__features_odds_O.pkl",
     "first_set_winner__odds_compact_O.pkl",
+    "handicap_p1_minus2_5__features_S.pkl",
+    "handicap_p1_minus2_5__features_odds_O.pkl",
+    "handicap_p1_minus2_5__odds_compact_O.pkl",
+    "handicap_p1_minus3_5__features_S.pkl",
+    "handicap_p1_minus3_5__features_odds_O.pkl",
+    "handicap_p1_minus3_5__odds_compact_O.pkl",
+    "handicap_p1_minus4_5__features_S.pkl",
+    "handicap_p1_minus4_5__features_odds_O.pkl",
+    "handicap_p1_minus4_5__odds_compact_O.pkl",
+    "handicap_p1_plus2_5__features_S.pkl",
+    "handicap_p1_plus2_5__features_odds_O.pkl",
+    "handicap_p1_plus2_5__odds_compact_O.pkl",
+    "handicap_p1_plus3_5__features_S.pkl",
+    "handicap_p1_plus3_5__features_odds_O.pkl",
+    "handicap_p1_plus3_5__odds_compact_O.pkl",
+    "handicap_p1_plus4_5__features_S.pkl",
+    "handicap_p1_plus4_5__features_odds_O.pkl",
+    "handicap_p1_plus4_5__odds_compact_O.pkl",
+    "number_of_sets__features_S.pkl",
+    "number_of_sets__features_odds_O.pkl",
+    "number_of_sets__odds_compact_O.pkl",
     "over_under_games_20_5__features_S.pkl",
     "over_under_games_20_5__features_odds_O.pkl",
     "over_under_games_20_5__odds_compact_O.pkl",
@@ -6265,23 +8528,19 @@
     "over_under_games_22_5__features_S.pkl",
     "over_under_games_22_5__features_odds_O.pkl",
     "over_under_games_22_5__odds_compact_O.pkl",
-    "handicap_p1_minus4_5__features_S.pkl",
-    "handicap_p1_minus4_5__features_odds_O.pkl",
-    "handicap_p1_minus4_5__odds_compact_O.pkl",
-    "handicap_p1_minus3_5__features_S.pkl",
-    "handicap_p1_minus3_5__features_odds_O.pkl",
-    "handicap_p1_minus3_5__odds_compact_O.pkl",
-    "handicap_p1_minus2_5__features_S.pkl",
-    "handicap_p1_minus2_5__features_odds_O.pkl",
-    "handicap_p1_minus2_5__odds_compact_O.pkl",
-    "handicap_p1_plus2_5__features_S.pkl",
-    "handicap_p1_plus2_5__features_odds_O.pkl",
-    "handicap_p1_plus2_5__odds_compact_O.pkl",
-    "handicap_p1_plus3_5__features_S.pkl",
-    "handicap_p1_plus3_5__features_odds_O.pkl",
-    "handicap_p1_plus3_5__odds_compact_O.pkl",
-    "handicap_p1_plus4_5__features_S.pkl",
-    "handicap_p1_plus4_5__features_odds_O.pkl",
-    "handicap_p1_plus4_5__odds_compact_O.pkl"
+    "tiebreak_in_match__features_S.pkl",
+    "tiebreak_in_match__features_odds_O.pkl",
+    "tiebreak_in_match__odds_compact_O.pkl"
+  ],
+  "partial_updates": [
+    {
+      "generated_at": "2026-12-11T10:21:00.267284+00:00",
+      "markets": [
+        "first_set_over_games_10_5",
+        "first_set_over_games_8_5",
+        "first_set_over_games_9_5",
+        "tiebreak_in_match"
+      ]
+    }
   ]
 }

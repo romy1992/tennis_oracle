@@ -81,7 +81,14 @@ EXTRA_MARKET_VERSIONS: tuple[str, ...] = (
 )
 
 # Ordine di presentazione dei mercati extra nelle liste (poi per linea).
-_EXTRA_MARKET_ORDER = ("first_set_winner", "over_under_games", "number_of_sets", "handicap_games")
+_EXTRA_MARKET_ORDER = (
+    "first_set_winner",
+    "over_under_games",
+    "number_of_sets",
+    "handicap_games",
+    "tiebreak_in_match",
+    "first_set_games",
+)
 
 
 def _extra_market_key(row) -> str:

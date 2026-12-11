@@ -88,6 +88,10 @@ class _MatchContext:
     # number_of_sets / handicap_games; valorizzati come total_games.
     sets_played: int | None = None
     game_diff_p1: int | None = None
+    # tiebreak_in_match: set chiusi 7-6 (match valido); first_set_games: game del
+    # 1 set, appena il 1 set e' concluso e valido (come first_set_winner_side).
+    tiebreaks: int | None = None
+    first_set_games: int | None = None
     # Latest known scheduled kickoff (UTC-naive) of the fixture. A "closing"
     # quote captured after it cannot be trusted as pre-match, so CLV ignores it.
     # None when the schedule has no explicit time (kickoff unknown).
@@ -287,6 +291,8 @@ def _load_match_contexts(db: Session, event_keys: list[int]) -> dict[int, _Match
             total_games = None
             sets_played = None
             game_diff_p1 = None
+            tiebreaks = None
+            first_set_games = None
             # First-set bets are resolved as soon as set 1 itself is complete
             # and valid. A later retirement can make the whole match unusable
             # for training/total-games settlement without invalidating a set
@@ -297,10 +303,16 @@ def _load_match_contexts(db: Session, event_keys: list[int]) -> dict[int, _Match
                     first_set_winner_side = "First Player"
                 elif first_set.winner == "player_2":
                     first_set_winner_side = "Second Player"
+                first_set_games = first_set.player_1_games + first_set.player_2_games
             if parsed_score.is_valid_for_training:
                 total_games = parsed_score.total_games
                 sets_played = parsed_score.sets_played
                 game_diff_p1 = parsed_score.total_games_player_1 - parsed_score.total_games_player_2
+                tiebreaks = sum(
+                    1
+                    for set_score in parsed_score.sets
+                    if {set_score.player_1_games, set_score.player_2_games} == {7, 6}
+                )
             contexts[event_key] = _MatchContext(
                 lifecycle=lifecycle,
                 actual_winner=fixture.event_winner
@@ -314,6 +326,8 @@ def _load_match_contexts(db: Session, event_keys: list[int]) -> dict[int, _Match
                 total_games=total_games,
                 sets_played=sets_played,
                 game_diff_p1=game_diff_p1,
+                tiebreaks=tiebreaks,
+                first_set_games=first_set_games,
                 kickoff_utc=_scheduled_kickoff_utc(fixture.event_date, fixture.event_time),
             )
             continue
@@ -1098,6 +1112,39 @@ def _settle_handicap_games(
     return "Cover", "Cover" if covers else "Not cover", True
 
 
+_TIEBREAK_SELECTION_RE = re.compile(r"^Tie-?break\s+(Yes|No)$", re.IGNORECASE)
+
+
+def _settle_tiebreak_in_match(
+    tip: PublishedPrediction, context: _MatchContext
+) -> tuple[str | None, str | None, bool]:
+    """Selection "Tie-break Yes" / "Tie-break No": almeno un set chiuso 7-6 (match valido)."""
+    match = _TIEBREAK_SELECTION_RE.match((tip.selection or "").strip())
+    if match is None:
+        return None, None, False
+    predicted = match.group(1).capitalize()
+    if context.tiebreaks is None:
+        return predicted, None, False
+    return predicted, "Yes" if context.tiebreaks > 0 else "No", True
+
+
+def _settle_first_set_games(
+    tip: PublishedPrediction, context: _MatchContext
+) -> tuple[str | None, str | None, bool]:
+    """Selection "Over 9.5" / "Under 9.5" sui game del 1 set (chiuso appena il set e' valido)."""
+    match = _OVER_UNDER_SELECTION_RE.match((tip.selection or "").strip())
+    if match is None:
+        return None, None, False
+    predicted_side = match.group(1).capitalize()
+    try:
+        line = float(match.group(2))
+    except ValueError:
+        return predicted_side, None, False
+    if context.first_set_games is None:
+        return predicted_side, None, False
+    return predicted_side, "Over" if context.first_set_games > line else "Under", True
+
+
 def _settle_tip(
     tip: PublishedPrediction,
     context: _MatchContext,
@@ -1117,6 +1164,10 @@ def _settle_tip(
         predicted, actual, has_result = _settle_number_of_sets(tip, context)
     elif tip.market == "handicap_games":
         predicted, actual, has_result = _settle_handicap_games(tip, context)
+    elif tip.market == "tiebreak_in_match":
+        predicted, actual, has_result = _settle_tiebreak_in_match(tip, context)
+    elif tip.market == "first_set_games":
+        predicted, actual, has_result = _settle_first_set_games(tip, context)
     else:
         predicted = selection_to_predicted_winner(tip.selection, player_1, player_2)
         actual = context.actual_winner

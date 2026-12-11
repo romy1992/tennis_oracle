@@ -62,6 +62,9 @@ class ScoreTargetsTest(unittest.TestCase):
         # Riga 2: 6-1 6-2 vinto da player_2 -> diff game p1 = 3 - 12 = -9
         self.assertEqual(out.loc[2, "game_diff_p1"], -9)
         self.assertEqual(out.loc[2, "total_games"], 15)
+        # Tie-break (set 7-6) e game del 1 set
+        self.assertEqual((out.loc[0, "tiebreaks"], out.loc[0, "first_set_games"]), (1, 10))
+        self.assertEqual((out.loc[2, "tiebreaks"], out.loc[2, "first_set_games"]), (0, 7))
         # Riga 3: ritiro scartato
         self.assertFalse(out.loc[3, "score_valid"])
         self.assertTrue(math.isnan(out.loc[3, "total_games"]))
@@ -112,6 +115,8 @@ class EvaluationTest(unittest.TestCase):
         self.assertIn("handicap_p1_minus3_5", names)
         self.assertIn("handicap_p1_plus2_5", names)
         self.assertIn("over_under_games_20_5", names)
+        self.assertIn("tiebreak_in_match", names)
+        self.assertIn("first_set_over_games_9_5", names)
         self.assertEqual(line_tag(-3.5), "minus3_5")
 
     def test_evaluate_market_dati_sintetici(self):
