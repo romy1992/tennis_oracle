@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from backend.src.app.db.session import SessionLocal
 from backend.src.app.ml.prediction.extra_markets_v2_predictor import (
+    is_indicative_model_name,
     predict_first_set_winner_active,
     predict_new_extra_markets,
     predict_over_under_games_active,
@@ -173,6 +174,7 @@ def _publish_result(
         and odds is not None
         and value_decision == "PLAY"
         and result.get("official_eligible", True)
+        and not is_indicative_model_name(result.get("model_name"))
     )
 
     try:

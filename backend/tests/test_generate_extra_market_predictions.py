@@ -193,6 +193,20 @@ class TestMarketBlendOnPublication:
         assert stored.value_decision == "NO BET"
         assert stored.official_play is False
 
+    def test_indicative_model_is_published_with_value_but_never_official(self, db_session: Session) -> None:
+        from backend.src.app.ml.prediction.extra_markets_v2_predictor import INDICATIVE_MODEL_SUFFIX
+
+        for event_key, name in ((13, "hgb/odds_compact_O"), (14, f"hgb/odds_compact_O{INDICATIVE_MODEL_SUFFIX}")):
+            result = self._result(event_key, market_fair_probability=0.60, model_name=name)
+            _publish_result(
+                db_session, _FixtureStub(event_key), result, publication_source="system", dry_run=False,
+            )
+        normal, indicative = self._stored(db_session, 13), self._stored(db_session, 14)
+
+        assert normal.value_decision == indicative.value_decision == "PLAY"  # il provider mostra tutto
+        assert normal.official_play is True
+        assert indicative.official_play is False
+
 
 if __name__ == "__main__":
     pytest.main([__file__])

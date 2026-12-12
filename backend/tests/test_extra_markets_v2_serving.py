@@ -101,6 +101,11 @@ def _useful(market: str, variant: str) -> bool:
     return _artifact(market, variant).get("decision") not in v2.NON_SERVABLE_DECISIONS
 
 
+def _name_suffix(market: str, variant: str) -> str:
+    """Le varianti non utili sono servite comunque, segnate come indicative nel model_name."""
+    return f"/{variant}" + ("" if _useful(market, variant) else v2.INDICATIVE_MODEL_SUFFIX)
+
+
 @pytest.mark.skipif(not CSV_AVAILABLE, reason="CSV di training o pkl extra_v2 non disponibili")
 class TestParityWithTraining:
     """La probabilita' del serving (riga grezza -> _clean_features -> derivate) coincide con quella sul dataset."""
@@ -147,11 +152,8 @@ class TestParityWithTraining:
             variant = "odds_compact_O" if with_odds else "features_S"
             results = predictor_results(v2.predict_new_extra_markets, _fixture(), builder)
             by_selection = {r["selection"]: r for r in results}
-            served_handicaps = [line for line in HANDICAP_LINES if _useful(f"handicap_p1_{line_tag(line)}", variant)]
-            # numero di set + handicap giudicati utili + tie-break + 3 linee game 1 set
-            assert len(results) == 1 + len(served_handicaps) + 1 + 3
-            if not with_odds:
-                assert len(served_handicaps) == 6
+            # numero di set + tutti gli handicap (anche i non utili, segnati) + tie-break + 3 linee game 1 set
+            assert len(results) == 1 + len(HANDICAP_LINES) + 1 + 3
             tiebreak_variant = "features_odds_O" if with_odds else "features_S"
             tiebreak_row = next(r for r in results if r["market"] == "tiebreak_in_match")
             expected_tb = _train_prob(_artifact("tiebreak_in_match", tiebreak_variant), frame, 1234)
@@ -168,13 +170,10 @@ class TestParityWithTraining:
             assert sets_row["prob_three_sets"] == pytest.approx(expected_sets, abs=1e-9)
             assert sets_row["model_name"].endswith("/features_S")  # sempre S, anche con quote
             for line in HANDICAP_LINES:
-                if line not in served_handicaps:  # variante "non utile": nessuna previsione
-                    assert not any(r["market"] == "handicap_games" and r["line"] == line for r in results)
-                    continue
                 expected = _train_prob(_artifact(f"handicap_p1_{line_tag(line)}", variant), frame, 1234)
                 match = next(r for r in results if r["market"] == "handicap_games" and r["line"] == line)
                 assert match["prob_player_1_covers"] == pytest.approx(expected, abs=1e-9)
-                assert match["model_name"].endswith(f"/{variant}")
+                assert match["model_name"].endswith(_name_suffix(f"handicap_p1_{line_tag(line)}", variant))
                 chosen = max(expected, 1 - expected)
                 assert match["probability"] == pytest.approx(chosen, abs=1e-9)
             assert by_selection  # selection non vuote
@@ -191,12 +190,9 @@ class TestParityWithTraining:
             _fixture(), feature_builder=_fake_builder(row, with_odds=True)
         )
         assert first_set["model_version"] == EXTRA_V2_MODEL_VERSION  # mai il ripiego legacy
-        if _useful("first_set_winner", "odds_compact_O"):
-            expected = _train_prob(_artifact("first_set_winner", "odds_compact_O"), frame, 1234)
-            assert first_set["prob_player_1"] == pytest.approx(expected, abs=1e-9)
-        else:
-            assert first_set["probability"] is None
-            assert any(w.startswith(v2.NOT_USEFUL_WARNING) for w in first_set["warnings"])
+        expected = _train_prob(_artifact("first_set_winner", "odds_compact_O"), frame, 1234)
+        assert first_set["prob_player_1"] == pytest.approx(expected, abs=1e-9)
+        assert first_set["model_name"].endswith(_name_suffix("first_set_winner", "odds_compact_O"))
 
 
 @pytest.mark.skipif(not (EXTRA_V2_DIR / "metrics.json").exists(), reason="metrics.json non disponibile")

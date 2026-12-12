@@ -104,6 +104,14 @@ class V2NotUseful(V2Unavailable):
 # "marginale" resta servita: batte il riferimento su log loss e AUC, ma non in modo statisticamente certo.
 NON_SERVABLE_DECISIONS = frozenset({"non_utile", "dati_insufficienti"})
 NOT_USEFUL_WARNING = "variante_non_utile"
+# Il provider mostra TUTTE le previsioni: una variante "non utile" (sul test non batte il riferimento, di solito
+# le quote) resta servita con questo segno nel model_name e fuori dalle giocate ufficiali. Il filtro lo fa
+# chi consuma le previsioni (SportIAppero); la pagina Partite mostra il segno accanto alla selezione.
+INDICATIVE_MODEL_SUFFIX = " · indicativo (non batte il bookmaker)"
+
+
+def is_indicative_model_name(model_name: Any) -> bool:
+    return str(model_name or "").endswith(INDICATIVE_MODEL_SUFFIX)
 
 
 @dataclass
@@ -167,10 +175,11 @@ def predict_probability(
     *,
     variant: str | None = None,
     models_dir: str | Path = MODELS_DIR,
-    only_useful: bool = True,
+    only_useful: bool = False,
 ) -> tuple[float, dict[str, Any]]:
-    """Probabilita' classe 1 del pkl ``<mercato>__<variante>``. Solleva ``V2Unavailable`` (``V2NotUseful``
-    se il training ha giudicato la variante non utile; ``only_useful=False`` solo per diagnostica/test)."""
+    """Probabilita' classe 1 del pkl ``<mercato>__<variante>``. Solleva ``V2Unavailable``; con
+    ``only_useful=True`` anche ``V2NotUseful`` se il training ha giudicato la variante non utile (di norma no:
+    il provider serve tutto e segna le varianti non utili, vedi ``INDICATIVE_MODEL_SUFFIX``)."""
     chosen = variant or variant_for(artifact_market, features.with_odds)
     try:
         artifact = _load_extra_model_artifact(
@@ -190,7 +199,10 @@ def predict_probability(
 
 
 def _model_name(artifact: dict[str, Any]) -> str:
-    return f"{artifact['model_name']}/{artifact['variant']}"
+    name = f"{artifact['model_name']}/{artifact['variant']}"
+    if artifact.get("decision") in NON_SERVABLE_DECISIONS:
+        return f"{name}{INDICATIVE_MODEL_SUFFIX}"
+    return name
 
 
 def _base_result(fixture: NextFixture, market: str, features: V2Features, **extra: Any) -> dict[str, Any]:

@@ -27,7 +27,14 @@ import { formatLiveScore, isLiveMatch } from "../utils/liveScore";
 
 type FixtureStatusFilter = "upcoming" | "played" | "all";
 type OutcomeFilter = "all" | "won" | "lost";
-type MarketTab = "match_winner" | "first_set_winner" | "over_under_games";
+type MarketTab =
+  | "match_winner"
+  | "first_set_winner"
+  | "over_under_games"
+  | "first_set_games"
+  | "number_of_sets"
+  | "handicap_games"
+  | "tiebreak_in_match";
 type TournamentTypeFilter = "all" | "atp" | "wta" | "challenger" | "itf";
 
 const PAGE_SIZE = 50;
@@ -48,7 +55,11 @@ const outcomeTabs: Array<{ value: OutcomeFilter; label: string }> = [
 const marketTabs: Array<{ value: MarketTab; label: string }> = [
   { value: "match_winner", label: "Vincitore partita" },
   { value: "first_set_winner", label: "Vincitore 1° set" },
-  { value: "over_under_games", label: "Over/Under Games" }
+  { value: "over_under_games", label: "Over/Under Games" },
+  { value: "first_set_games", label: "Game 1° set" },
+  { value: "number_of_sets", label: "Numero di set" },
+  { value: "handicap_games", label: "Handicap game" },
+  { value: "tiebreak_in_match", label: "Tie-break" }
 ];
 
 const tournamentTypeTabs: Array<{ value: TournamentTypeFilter; label: string }> = [
@@ -242,6 +253,10 @@ function modelLabel(name: string) {
 function extraMarketLabel(market: string) {
   if (market === "first_set_winner") return "1° Set";
   if (market === "over_under_games") return "O/U Games";
+  if (market === "first_set_games") return "Game 1° set";
+  if (market === "number_of_sets") return "Numero di set";
+  if (market === "handicap_games") return "Handicap game";
+  if (market === "tiebreak_in_match") return "Tie-break";
   return market;
 }
 
@@ -251,8 +266,10 @@ function extraMarketSelectionLabel(
   fixture: NextFixtureWithPrediction,
   item: ExtraMarketPrediction
 ) {
-  if (item.selection === "First Player" || item.selection === "Second Player") {
-    return winnerLabel(fixture, item.selection);
+  // Anche le selezioni con linea (handicap "First Player -4.5") mostrano il nome del giocatore.
+  const match = /^(First Player|Second Player)(.*)$/.exec(item.selection);
+  if (match) {
+    return `${winnerLabel(fixture, match[1])}${match[2]}`;
   }
   return item.selection;
 }
@@ -404,8 +421,20 @@ export function PredictionsPage() {
           prediction
         )?.decision ?? null;
       } else {
-        const item = fixture.extra_markets?.find((entry) => entry.market === marketTab);
-        decision = resolveExtraMarketValue(item, minEdgePercent).decision;
+        const items = (fixture.extra_markets ?? []).filter((entry) => entry.market === marketTab);
+        if (items.length === 0) {
+          counts.missing += 1;
+          continue;
+        }
+        for (const item of items) {
+          const itemDecision = resolveExtraMarketValue(item, minEdgePercent).decision;
+          if (itemDecision) {
+            counts[itemDecision] += 1;
+          } else {
+            counts.missing += 1;
+          }
+        }
+        continue;
       }
       if (!decision) {
         counts.missing += 1;
@@ -527,7 +556,7 @@ export function PredictionsPage() {
             />
             <small>% sopra quota void (default 2). A 0% solo BORDERLINE → PLAY.</small>
             <small>
-              {marketTab === "first_set_winner"
+              {marketTab !== "match_winner"
                 ? `Pagina: PLAY ${decisionCounts.PLAY} · BORDERLINE ${decisionCounts.BORDERLINE} · NO BET ${decisionCounts["NO BET"]} · senza quota ${decisionCounts.missing}`
                 : `Pagina: PLAY ${decisionCounts.PLAY} · BORDERLINE ${decisionCounts.BORDERLINE} · NO BET ${decisionCounts["NO BET"]}`}
             </small>
@@ -713,9 +742,15 @@ export function PredictionsPage() {
             Senza quella quota la selezione resta visibile solo come probabilità (nessun PLAY).
           </p>
         ) : null}
+        {["first_set_games", "number_of_sets", "handicap_games", "tiebreak_in_match"].includes(marketTab) ? (
+          <p className="note">
+            {extraMarketLabel(marketTab)}: una riga per ogni linea prevista dal modello. Quota, Edge e Valore
+            compaiono solo quando il bookmaker quota quella linea esatta; altrimenti resta la probabilità.
+          </p>
+        ) : null}
         {marketTab === "over_under_games" ? (
           <p className="note">
-            Over/Under Games: linea 20.5, quota media bookmaker sulla selezione scelta. Edge/ROI/
+            Over/Under Games: linee 20.5, 21.5 e 22.5 (una riga ciascuna), quota media bookmaker sulla selezione scelta. Edge/ROI/
             Valore calcolati come per il vincitore partita (stesso margine di sicurezza impostato
             in alto).
           </p>
@@ -790,7 +825,8 @@ export function PredictionsPage() {
           ) : (
             <>
               Mercato: {extraMarketLabel(marketTab)}. Stessa logica PLAY / BORDERLINE / NO BET del
-              vincitore partita, quando la quota è disponibile.
+              vincitore partita, quando la quota è disponibile. Le righe «indicativo» vengono da un modello
+              che sul test non batte il bookmaker: restano visibili ma non entrano nelle giocate ufficiali.
             </>
           )}
           {statusFilter === "played" && marketTab === "match_winner"
@@ -956,15 +992,21 @@ export function PredictionsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {fixtures.map((fixture) => {
-                      const item = fixture.extra_markets?.find((entry) => entry.market === marketTab);
-                      const value = resolveExtraMarketValue(item, minEdgePercent);
-                      const hasSelectedPrediction = Boolean(item);
+                    {fixtures.flatMap((fixture) => {
+                      const marketItems = (fixture.extra_markets ?? []).filter(
+                        (entry) => entry.market === marketTab
+                      );
+                      const hasSelectedPrediction = marketItems.length > 0;
                       const live = isLiveMatch(fixture);
                       const completed =
                         Boolean(fixture.is_completed) || fixture.match_lifecycle_status === "completed";
+                      const rowItems: Array<ExtraMarketPrediction | undefined> = hasSelectedPrediction
+                        ? marketItems
+                        : [undefined];
+                      return rowItems.map((item, index) => {
+                      const value = resolveExtraMarketValue(item, minEdgePercent);
                       return (
-                        <tr key={fixture.event_key}>
+                        <tr key={`${fixture.event_key}-${index}`}>
                           <td>{formatDate(fixture.event_date)}</td>
                           <td>{formatTime(fixture.event_time)}</td>
                           <td>{fixture.tournament_name ?? "-"}</td>
@@ -983,7 +1025,12 @@ export function PredictionsPage() {
                               }
                             />
                           </td>
-                          <td>{item ? extraMarketSelectionLabel(fixture, item) : "-"}</td>
+                          <td>
+                            {item ? extraMarketSelectionLabel(fixture, item) : "-"}
+                            {item?.model_name?.includes("indicativo") ? (
+                              <small className="note"> · indicativo: non batte il bookmaker</small>
+                            ) : null}
+                          </td>
                           <td>{formatProb(item?.probability)}</td>
                           <td>{formatOdds(item?.odds)}</td>
                           <td>{formatOdds(value.void_odds)}</td>
@@ -1011,6 +1058,7 @@ export function PredictionsPage() {
                           </td>
                         </tr>
                       );
+                      });
                     })}
                   </tbody>
                 </table>
