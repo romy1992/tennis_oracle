@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from backend.src.app.api.deps import require_admin
+from backend.src.app.api.deps import require_admin, require_human_admin
 from backend.src.app.core.config import Settings, get_settings
 from backend.src.app.core.security import verify_password
 from backend.src.app.db.session import get_db
@@ -142,7 +142,7 @@ def test_api_tennis_connection(
 )
 def update_api_tennis_key(
     payload: ApiTennisKeyUpdateRequest,
-    admin: Annotated[AdminUser, Depends(require_admin)],
+    admin: Annotated[AdminUser, Depends(require_human_admin)],
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> ApiTennisKeyUpdateResponse:

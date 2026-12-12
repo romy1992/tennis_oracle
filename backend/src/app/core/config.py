@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     service_api_key: str | None = None
     # Optional previous key accepted during rotation (SERVICE_API_KEY_PREVIOUS).
     service_api_key_previous: str | None = None
+    # Accesso dell'agente (Claude) via header X-Agent-Token: admin senza accesso a credenziali e chiavi.
+    # Vuoto = disattivato. Il valore resta solo nelle variabili Railway e nel proxy dell'agente, mai nei log.
+    agent_api_token: str | None = None
     # When SERVICE_API_KEY is empty, allow anonymous reads on bot-shared endpoints.
     allow_unauthenticated_service_reads: bool = True
 

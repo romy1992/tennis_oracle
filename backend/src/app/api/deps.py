@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _service_header = APIKeyHeader(name="X-Service-Token", auto_error=False)
+_agent_header = APIKeyHeader(name="X-Agent-Token", auto_error=False)
+
+AGENT_USERNAME = "claude-agent"
+AGENT_TOKEN_MIN_LENGTH = 32
 
 
 def _unauthorized(detail: str = "Not authenticated") -> HTTPException:
@@ -35,14 +39,27 @@ def _forbidden(detail: str = "Not authorized") -> HTTPException:
     return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
+def _agent_admin(agent_token: str | None, settings: Settings) -> AdminUser | None:
+    """Admin dell'agente se `X-Agent-Token` combacia con ``AGENT_API_TOKEN`` (confronto a tempo costante,
+    valore mai nei log). Utente transitorio, mai salvato: niente password, niente accesso alle credenziali."""
+    expected = (settings.agent_api_token or "").strip()
+    if len(expected) < AGENT_TOKEN_MIN_LENGTH or not _service_token_valid(agent_token, [expected]):
+        return None
+    return AdminUser(username=AGENT_USERNAME, is_active=True)
+
+
 def get_current_admin(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None, Security(_bearer_scheme)
     ],
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
+    agent_token: Annotated[str | None, Security(_agent_header)],
 ) -> AdminUser:
     if credentials is None or credentials.scheme.lower() != "bearer":
+        agent = _agent_admin(agent_token, settings)
+        if agent is not None:
+            return agent
         raise _unauthorized()
     token = credentials.credentials
     try:
@@ -69,6 +86,15 @@ def require_admin(
     admin: Annotated[AdminUser, Depends(get_current_admin)],
 ) -> AdminUser:
     """Dependency that requires a valid active admin session."""
+    return admin
+
+
+def require_human_admin(
+    admin: Annotated[AdminUser, Depends(get_current_admin)],
+) -> AdminUser:
+    """Come `require_admin`, ma rifiuta l'agente: credenziali e chiavi dei provider restano solo all'utente."""
+    if admin.username == AGENT_USERNAME:
+        raise _forbidden("Not allowed for the agent")
     return admin
 
 
@@ -124,6 +150,7 @@ def require_admin_or_service(
     service_token: Annotated[str | None, Security(_service_header)],
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
+    agent_token: Annotated[str | None, Security(_agent_header)],
 ) -> AdminUser | None:
     """Allow admin JWT or service token on bot-shared read endpoints.
 
@@ -132,7 +159,10 @@ def require_admin_or_service(
     Not related to Telegram user identity — only bot→API service auth or admin JWT.
     """
     if credentials is not None and credentials.scheme.lower() == "bearer":
-        return get_current_admin(credentials, db, settings)
+        return get_current_admin(credentials, db, settings, agent_token)
+    agent = _agent_admin(agent_token, settings)
+    if agent is not None:
+        return agent
 
     expected_keys = _accepted_service_keys(settings)
     if expected_keys:

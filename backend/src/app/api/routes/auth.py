@@ -7,7 +7,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.src.app.api.deps import require_admin
+from backend.src.app.api.deps import require_admin, require_human_admin
 from backend.src.app.core.config import Settings, get_settings
 from backend.src.app.db.session import get_db
 from backend.src.app.schemas.auth import (
@@ -86,7 +86,7 @@ def logout(
 @router.put("/credentials", response_model=TokenResponse)
 def update_credentials(
     body: ChangeCredentialsRequest,
-    admin: AdminUser = Depends(require_admin),
+    admin: AdminUser = Depends(require_human_admin),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> TokenResponse:
@@ -118,7 +118,7 @@ def update_credentials(
 
 @router.get("/credentials/reveal")
 def reveal_credentials(
-    admin: AdminUser = Depends(require_admin),
+    admin: AdminUser = Depends(require_human_admin),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     """Username e password in chiaro per l'occhio (richiede il login). La

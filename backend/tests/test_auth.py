@@ -420,3 +420,44 @@ class AuthHelpersUnitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgentTokenAuthTest(unittest.TestCase):
+    """Token dell'agente (X-Agent-Token): admin per lettura e job, mai credenziali o chiavi dei provider."""
+
+    TOKEN = "agent-token-for-tests-0123456789abcdef"
+
+    def setUp(self):
+        self.engine = create_test_engine()
+        self.Session = create_session_factory(self.engine)
+        self.settings = make_test_settings(
+            service_api_key=TEST_SERVICE_API_KEY,
+            allow_unauthenticated_service_reads=False,
+            agent_api_token=self.TOKEN,
+        )
+        override_settings(self.settings)
+        self.client = make_api_client(app, self.Session)
+        self.agent = {"X-Agent-Token": self.TOKEN}
+
+    def tearDown(self):
+        clear_settings_override()
+        app.dependency_overrides.clear()
+        self.engine.dispose()
+
+    def test_agent_token_reads_admin_and_bot_endpoints(self):
+        self.assertEqual(self.client.get("/api/imports/status", headers=self.agent).status_code, 200)
+        self.assertEqual(self.client.get("/api/models-versions/results", headers=self.agent).status_code, 200)
+
+    def test_wrong_or_short_agent_token_is_rejected(self):
+        self.assertEqual(self.client.get("/api/imports/status", headers={"X-Agent-Token": "wrong"}).status_code, 401)
+        override_settings(make_test_settings(agent_api_token="short"))
+        self.assertEqual(self.client.get("/api/imports/status", headers={"X-Agent-Token": "short"}).status_code, 401)
+
+    def test_agent_cannot_reveal_or_change_credentials_and_keys(self):
+        self.assertEqual(self.client.get("/api/auth/credentials/reveal", headers=self.agent).status_code, 403)
+        put = self.client.put("/api/auth/credentials", headers=self.agent,
+                              json={"current_password": "x", "new_username": "y", "new_password": "z" * 12})
+        self.assertEqual(put.status_code, 403)
+        patch_key = self.client.patch("/api/settings/providers/api-tennis/key", headers=self.agent,
+                                      json={"admin_password": "x", "api_key": "y" * 20})
+        self.assertEqual(patch_key.status_code, 403)
