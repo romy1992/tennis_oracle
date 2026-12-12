@@ -206,6 +206,30 @@ def test_gate_metrics_and_same_split_refit():
     assert set(pr.gate_metrics([0, 1], [0.2, 0.8])) == {"sample_size", "log_loss", "brier", "ece", "auc"}
 
 
+def test_same_split_and_card_for_save_the_full_metrics_card():
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+
+    rng = np.random.default_rng(1)
+    frame = pd.DataFrame({"elo_diff": rng.normal(size=600)})
+    frame["target_player_1_win"] = (frame["elo_diff"] + rng.normal(scale=0.8, size=600) > 0).astype(int)
+    fair = 1 / (1 + np.exp(-1.2 * frame["elo_diff"]))
+    frame["avg_player_1_odds"], frame["avg_player_2_odds"] = 1 / (fair * 1.05), 1 / ((1 - fair) * 1.05)
+    train, test = frame.iloc[:450], frame.iloc[450:]
+    pipe = Pipeline([("model", LogisticRegression())]).fit(train[["elo_diff"]], train["target_player_1_win"])
+    prod = {"pipeline": pipe, "feature_columns": ["elo_diff"]}
+    target = lambda f: f["target_player_1_win"]
+    metrics, _ = pr.production_same_split(prod, train, test, target, with_match_odds=True)
+    card = metrics["metrics_card"]
+    assert card["status"] == "ok" and card["sample_size"] == 150
+    assert card["market"]["rows"] == 150 and card["base_rate"]["source"] == "frequenza del training"
+    assert "value_edge_5pct" in card["bets"] and "best_f1" in card["classification"]["thresholds"]
+    no_odds, _ = pr.production_same_split(prod, train, test, target)
+    assert "market" not in no_odds["metrics_card"] and "bets" not in no_odds["metrics_card"]
+    broken = pr.card_for([0, 1], [0.5], [0, 1])
+    assert broken["status"] == "error"
+
+
 def test_ensure_baseline_registers_image_models_once(db_session, bucket, tmp_path):
     (tmp_path / "v4").mkdir()
     (tmp_path / "extra_v2").mkdir()
@@ -235,6 +259,19 @@ def test_register_and_maybe_promote_respects_gate(db_session, bucket, tmp_path):
     by_version = {item["version"]: item for item in history["items"]}
     assert by_version[1]["in_production"] is True and by_version[1]["rows_by_year"] == {"2025": 600, "2026": 400}
     assert by_version[2]["stage"] == "rejected" and "feature_names" not in by_version[2]
+
+
+def test_metrics_card_is_saved_in_metrics_not_duplicated_in_gate(db_session, bucket, tmp_path):
+    path = tmp_path / "m.pkl"
+    path.write_bytes(_artifact_bytes(0.55))
+    card = pr.card_for([0, 1] * 40, [0.3, 0.7] * 40, [0, 1])
+    candidate = {"sample_size": 80, "log_loss": 0.6, "brier": 0.2, "ece": 0.02, "auc": 0.7, "metrics_card": card}
+    gate = pr.evaluate_gate(candidate, None)
+    pr.register_and_maybe_promote(db_session, artifact="v4/voting_ensemble", market="match_winner", variant="v4",
+                                  model_path=path, gate=gate, data_info={"rows": 80}, job_id="t", promote=False)
+    row = db_session.query(ModelTrainingRun).one()
+    assert row.metrics["metrics_card"]["classification"]["thresholds"]["standard"]["accuracy"] == 1.0
+    assert "metrics_card" not in row.gate["candidate"]
 
 
 def test_run_now_request_runs_disabled_aux_job(db_session):

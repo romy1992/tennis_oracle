@@ -160,6 +160,31 @@ def gate_metrics(y: Any, p: Any) -> dict[str, Any]:
     }
 
 
+MATCH_ODDS_COLUMNS = ("avg_player_1_odds", "avg_player_2_odds")
+
+
+def card_for(y: Any, p: Any, train_target: Any, test: pd.DataFrame | None = None) -> dict[str, Any]:
+    """Scheda metriche completa (`metrics_card_v1`) salvata con il run. Con `test` usa le quote del vincitore
+    del match (solo per il mercato match_winner: le quote non valgono per gli altri mercati)."""
+    from backend.src.app.ml.evaluation.metrics_card import metrics_card
+
+    try:
+        y = np.asarray(y, dtype=int)
+        kwargs: dict[str, Any] = {}
+        if test is not None and set(MATCH_ODDS_COLUMNS).issubset(test.columns):
+            o1, o2 = (pd.to_numeric(test[c], errors="coerce").to_numpy(dtype=float) for c in MATCH_ODDS_COLUMNS)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                kwargs = {"p_market": (1 / o1) / (1 / o1 + 1 / o2), "odds_yes": o1, "odds_no": o2}
+        return metrics_card(y, p, p_base=np.full(len(y), float(np.mean(train_target))), **kwargs)
+    except Exception as exc:
+        logger.exception("Scheda metriche non calcolata")
+        return {"version": "metrics_card_v1", "status": "error", "error": type(exc).__name__}
+
+
+def _without_cards(metrics: dict[str, Any] | None) -> dict[str, Any] | None:
+    return None if metrics is None else {k: v for k, v in metrics.items() if k != "metrics_card"}
+
+
 def evaluate_gate(
     candidate: dict[str, Any],
     production: dict[str, Any] | None,
@@ -227,6 +252,8 @@ def production_same_split(
     train: pd.DataFrame,
     test: pd.DataFrame,
     target: Callable[[pd.DataFrame], pd.Series],
+    *,
+    with_match_odds: bool = False,
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Ricetta in produzione (stesso pipeline e parametri, clonato) rifittata sul train del candidato."""
     from sklearn.base import clone
@@ -244,7 +271,9 @@ def production_same_split(
     except Exception as exc:
         logger.exception("Rifit della ricetta in produzione non riuscito")
         return None, f"rifit della produzione non riuscito: {type(exc).__name__}"
-    return gate_metrics(target(test).to_numpy(dtype=int), prob), None
+    y = target(test).to_numpy(dtype=int)
+    card = card_for(y, prob, target(train), test if with_match_odds else None)
+    return {**gate_metrics(y, prob), "metrics_card": card}, None
 
 
 # -------------------------------------------------------------------------------------- registra/promuove
@@ -275,7 +304,11 @@ def register_and_maybe_promote(
         model_bytes=data,
         model_name=str(model_name or artifact.rsplit("/", 1)[-1]),
         metrics={**gate["candidate"], "production_same_split": gate.get("production_same_split")},
-        gate=gate,
+        gate={
+            **gate,
+            "candidate": _without_cards(gate["candidate"]),
+            "production_same_split": _without_cards(gate.get("production_same_split")),
+        },
         decision=gate.get("decision"),
         data_info=data_info,
         feature_names=loaded.get("feature_columns"),
@@ -324,9 +357,12 @@ def retrain_v4(session, workdir: Path, data_dir: Path, *, job_id: str | None, pr
     )
     holdout = result.holdout or {}
     candidate = gate_metrics(holdout["y"], holdout["p"])
+    candidate["metrics_card"] = card_for(
+        holdout["y"], holdout["p"], holdout["train"][TARGET_COLUMN].astype(int), holdout["test"]
+    )
     prod = production_artifact(V4_ARTIFACT, MODELS_DIR / "v4" / "voting_ensemble.pkl")
     production, note = production_same_split(
-        prod, holdout["train"], holdout["test"], lambda frame: frame[TARGET_COLUMN].astype(int)
+        prod, holdout["train"], holdout["test"], lambda frame: frame[TARGET_COLUMN].astype(int), with_match_odds=True
     )
     gate = evaluate_gate(candidate, production, production_note=note)
     info = {**data_summary(pd.concat([holdout["train"], holdout["test"]])), "final_fit": result.metrics.get("final_fit")}
@@ -374,6 +410,7 @@ def retrain_extra(
             continue
         split = sink["splits"][entry["dataset"]]
         candidate = gate_metrics(entry["y"], entry["p"])
+        candidate["metrics_card"] = card_for(entry["y"], entry["p"], entry["target"](split.train))
         prod = production_artifact(artifact, MODELS_DIR / EXTRA_DIR / f"{name}.pkl")
         production, note = production_same_split(prod, split.train, split.test, entry["target"])
         gate = evaluate_gate(candidate, production, decision=entry["metrics"].get("decision"), production_note=note)
